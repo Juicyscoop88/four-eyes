@@ -115,3 +115,9 @@ missed, and are committed to the pull request as the tester: the same branch get
 no longer blocks owned files (a block that never cleared, even after the owner approved); it reports them, and
 CODEOWNERS with branch protection enforces the approval. Setup offers branch protection. The workflow's gate
 job needs `contents: write` (the template already grants it). Pins to `@v0.3.19`.
+
+## From v0.3.19 to v0.3.20
+
+A source that is itself a package (`babel/`, not `src/`) is imported from its parent: before, its modules could
+shadow Python's own and pytest wrote no report. The reviewer reads the change without the factory's own records
+(`.factory/`, `gate-report.md`). Pins to `@v0.3.20`.
