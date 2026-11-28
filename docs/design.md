@@ -93,8 +93,12 @@ servers). Hermetic, the same bug cost five times less, and nothing could leave t
 
 ### Three parts, each once
 
-1. **The rule:** the gate in CI. Deterministic code: the verdict never waits on a model's judgment, and
-   running it again gives the same answer. Any CI runs it; it is one command.
+1. **The rule:** the gate in CI. The verdict is code over the tests in the branch. Models write tests and
+   questions; for a change written by hand the gate's tester writes its blind tests once per spec and commits
+   them as the tester, so running the gate again on the same branch gives the same answer. *Found the hard way:*
+   before, the tester wrote new tests on every run and the same code was blocked, then passed. The one model
+   judgment that can block is a reviewer's finding marked as a block; the approver may override it with a
+   written reason. Any CI runs the gate; it is one command.
 2. **The path:** issue → autopilot → pull request with a person's questions → one sentence in the spec. The
    same autopilot from an issue label in CI or from `/ship` on a laptop.
 3. **The guide:** the plugin, with hooks (local guards) and the Four Eyes MCP for people and agents in

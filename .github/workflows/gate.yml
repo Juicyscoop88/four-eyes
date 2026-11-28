@@ -55,9 +55,17 @@ jobs:
 
   gate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write        # the gate's blind tests are committed to the pull request's branch, once per spec
+      pull-requests: write
+    env:
+      SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
+          # The branch itself, not the merge commit, so the tester's commit can be pushed. A fork stays read-only.
+          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref || '' }}
       - uses: astral-sh/setup-uv@v6
       - name: FourEyes
         env:
@@ -78,7 +86,11 @@ jobs:
           FACTORY_TASK: ${{ github.event.pull_request.body }}
           FACTORY_REQUESTED_BY: ${{ github.event.pull_request.user.login }}
         # Without the key the reviewer does not run, and the report says so.
-        run: $FE check --base "origin/${{ github.base_ref }}" ${{ secrets.ANTHROPIC_API_KEY != '' && '--agents' || '' }}
+        run: $FE check --base "origin/${{ github.base_ref }}" ${{ secrets.ANTHROPIC_API_KEY != '' && '--agents' || '' }} ${{ env.SAME_REPO == 'true' && '--pin-blind' || '' }}
+      - name: the tester's commits to the branch
+        if: always() && env.SAME_REPO == 'true'
+        # Pushed with the workflow's own token, which starts no new run: the gate above already checked these tests.
+        run: git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
       - name: report on the pull request
         if: always()
         env:

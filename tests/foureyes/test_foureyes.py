@@ -494,3 +494,37 @@ def test_an_agents_json_with_a_sentence_around_it_is_still_read():
 
     assert json_block('```json\n{"a": 1}\n```') == {"a": 1}
     assert json_block('Here is the review:\n{"a": {"b": 2}}\nThat is all.') == {"a": {"b": 2}}
+
+
+def test_the_gates_blind_tests_are_written_once_per_spec_and_kept(tmp_path, monkeypatch):
+    # Petra's pull request: the gate wrote new blind tests on every run, so the same code was blocked, then passed.
+    import subprocess
+
+    from foureyes import agents
+    from foureyes.blind import MARK, pin
+
+    calls = []
+
+    def tester(factory, task, name, gaps=(), model=None, dest_root=None, fresh=False):
+        calls.append(task)
+        target = factory.root / "tests/blind/test_this_change.py"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("from calc import triple\n\n\ndef test_triple():\n    assert triple(2) == 6\n")
+        return agents.AgentRun("tester", "haiku", "", 0.01, 1), ["tests/blind/test_this_change.py"]
+
+    monkeypatch.setattr(agents, "write_blind_tests", tester)
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    (root / "src/calc.py").write_text("def double(x):\n    return x * 2\n\n\ndef triple(x):\n    return x * 3\n")
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=p", "-c", "user.email=p@p", "commit", "-qam", "triple"], cwd=root, check=True)
+    factory = load(root)
+
+    assert pin(factory, "main", "Add triple.", "petra", log=lambda m: None) == ["tests/blind/test_this_change.py"]
+    assert (root / "tests/blind/test_this_change.py").read_text().startswith(MARK)
+    log = subprocess.run(["git", "log", "-1", "--format=%an%n%B"], cwd=root, capture_output=True, text=True).stdout
+    assert log.startswith("tester agent") and "Requested-by: petra" in log
+
+    assert pin(factory, "main", "Add triple.", "petra", log=lambda m: None) == []  # same spec: the same tests
+    assert len(calls) == 1
+    pin(factory, "main", "Add triple. Negative numbers too.", "petra", log=lambda m: None)  # the spec changed
+    assert len(calls) == 2
