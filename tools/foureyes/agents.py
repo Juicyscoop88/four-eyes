@@ -171,7 +171,7 @@ def write_blind_tests(
     else:
         prompt += f"Write the tests for this task in `{target}`. "
     prompt += (
-        "The implementation is not in this workspace; the files in `src/` show only the interface. "
+        f"The implementation is not in this workspace; the files in `{factory.source}/` show only the interface. "
         "Read them and the rules the protected tests hold, then write the tests."
     )
     run = claude("tester", prompt, ws, factory, "Read,Glob,Grep,Write,Edit", model=model)

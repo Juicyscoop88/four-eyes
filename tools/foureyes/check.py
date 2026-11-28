@@ -108,6 +108,10 @@ def check(
             log("gate: no blind tests in this change, the tester writes them without seeing the code")
             run, res.blind_written = agents.write_blind_tests(factory, task, "this_change", dest_root=work)
             res.agent_runs.append(run)
+            if not res.blind_written:
+                # Found on a real pull request: the tester left with no tests and the report only said "0 of 28".
+                log(f"gate: the tester wrote no tests. Its answer: {run.result}")
+                res.blocks.append(f"the tester wrote no tests. It said: {first_sentence(run.result) or '(nothing)'}")
         log("gate: running the suites")
         res.failures, res.tests_run = run_suites(factory, work)
         # The tester's own guesses where the task is silent are questions for a person, never a block.
