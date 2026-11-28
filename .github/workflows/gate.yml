@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   secrets:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # the sandbox is tested on 24.04; 26.04 refuses its nested user namespace
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -31,7 +31,7 @@ jobs:
     if: >-
       github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'github-actions[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # the sandbox is tested on 24.04; 26.04 refuses its nested user namespace
     permissions:
       contents: read
       pull-requests: write
@@ -57,7 +57,7 @@ jobs:
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr list:*)"
 
   gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # the sandbox is tested on 24.04; 26.04 refuses its nested user namespace
     permissions:
       contents: write        # the gate's blind tests are committed to the pull request's branch, once per spec
       pull-requests: write

@@ -18,7 +18,7 @@ permissions:
 jobs:
   autopilot:
     if: github.event.label.name == 'autopilot'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # the sandbox is tested on 24.04; 26.04 refuses its nested user namespace
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
