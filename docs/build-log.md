@@ -3,8 +3,10 @@
 The brief asks for: what was delegated, what was reviewed, what was written by hand, what went wrong, and how much time was spent.
 Agent: Claude Code (Opus 5.5), directed from a team chat. Times are wall clock.
 
-**Time, in short.** About 7 hours of my own attention over two days (26 and 27 November, longer in wall clock),
-with breaks and other projects in between: the agents often worked unattended while I was away. The prototype
+**Time, in short.** About 7 hours of my own attention on 26 and 27 November, and about 2 more on 28 November,
+when I had the whole thing reviewed as an FTMO reviewer would and ran every case again on GitHub. In wall clock
+the logged blocks add up to about 18 hours, with breaks and other projects in between: the agents often worked
+unattended while I was away. The prototype
 ran within the first afternoon (design, the gate, the autopilot, the eval). The extra hours went into checking
 it where I wanted certainty rather than an impression (real bugs in someone else's code, planted bugs, a
 professional's repo, three cases run end to end on GitHub) and into cutting the design down after each of those

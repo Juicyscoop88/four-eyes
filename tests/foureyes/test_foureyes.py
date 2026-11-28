@@ -544,3 +544,19 @@ def test_an_owned_file_is_reported_and_left_to_its_owners_approval(tmp_path):
     res = check(factory, "main", None, False, log=lambda m: None)
     assert res.passed and res.owned_changed == ["factory.yaml"]
     assert "Their owners approve the merge" in report(factory, res, "HEAD")
+
+
+def test_the_reviewer_sees_the_change_not_the_factorys_records(tmp_path):
+    # An old gate report in the diff made the reviewer quote "0 of 17" under a run that caught 28 of 28.
+    import subprocess
+
+    from foureyes.diff import diff_text
+
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    (root / "src/calc.py").write_text("def double(x):\n    return x + x\n")
+    (root / ".factory/runs").mkdir(parents=True)
+    (root / ".factory/runs/old.md").write_text("independent tests caught 0 of 17\n")
+    (root / "gate-report.md").write_text("Blocked\n")
+    text = diff_text(root, "main")
+    assert "x + x" in text and "0 of 17" not in text and "Blocked" not in text
