@@ -42,6 +42,16 @@ class Pilot:
 
     def commit(self, role: str, message: str) -> None:
         root = self.f.root
+        if role == "tester":
+            # The tester's files carry the factory's signature, so the gate counts them as independent.
+            from foureyes.blind import sign
+
+            folder = root / self.f.suites["tester"]
+            changed = git(root, "status", "--porcelain", "--", str(folder)).splitlines()
+            for line in changed:
+                path = root / line[3:].strip()
+                if path.suffix == ".py" and path.is_file():
+                    sign(path)
         git(root, "add", "-A")
         if not git(root, "status", "--porcelain").strip():
             return

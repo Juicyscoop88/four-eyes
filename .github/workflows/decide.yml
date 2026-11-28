@@ -9,7 +9,7 @@ on:
   workflow_call:  # other repos call this same workflow: their factory.yaml, this repo's gate
     inputs:
       setup: { type: string, default: "", description: "the project's own setup, for example `uv sync` or `pip install -e .[test]`" }
-      foureyes: { type: string, default: "git+https://github.com/Juicyscoop88/four-eyes@v0.3.16" }
+      foureyes: { type: string, default: "git+https://github.com/Juicyscoop88/four-eyes@v0.3.21" }
 
 permissions:
   contents: write
@@ -49,6 +49,7 @@ jobs:
       - name: decide
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FOUREYES_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # signs the tester's tests; a dedicated secret in production
           GH_TOKEN: ${{ github.token }}
           REF: ${{ steps.pr.outputs.ref }}
           COMMENT: ${{ github.event.comment.body }}

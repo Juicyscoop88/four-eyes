@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--task", help="the task as a file (in CI: the merge request or pull request description)")
     c.add_argument("--agents", action="store_true", help="also run the reviewer agent")
     c.add_argument("--report", default="gate-report.md")
+    c.add_argument("--pin-blind", action="store_true",
+                   help="with --agents: write the blind tests for this spec once and commit them to the branch")
 
     a = sub.add_parser("autopilot", help="a person wrote the issue; the factory does the rest, on a branch")
     a.add_argument("issue", help="the issue as a Markdown file")
@@ -72,7 +74,13 @@ def log(message: str) -> None:
 
 def cmd_check(args) -> int:
     factory = load(repo_root())
-    res = check(factory, args.base, read_task(args.task), args.agents, log=lambda m: print(m, file=sys.stderr))
+    task = read_task(args.task)
+    if args.pin_blind and args.agents:
+        from foureyes.blind import pin
+        from foureyes.report import author_of
+
+        pin(factory, args.base, task, author_of(factory.root), log=lambda m: print(m, file=sys.stderr))
+    res = check(factory, args.base, task, args.agents, log=lambda m: print(m, file=sys.stderr))
     text = report(factory, res, git(factory.root, "rev-parse", "HEAD").strip())
     Path(factory.root / args.report).write_text(text)
     print(text)

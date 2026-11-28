@@ -3,8 +3,10 @@
 The brief asks for: what was delegated, what was reviewed, what was written by hand, what went wrong, and how much time was spent.
 Agent: Claude Code (Opus 5.5), directed from a team chat. Times are wall clock.
 
-**Time, in short.** About 7 hours of my own attention over two days (26 and 27 November, longer in wall clock),
-with breaks and other projects in between: the agents often worked unattended while I was away. The prototype
+**Time, in short.** About 7 hours of my own attention on 26 and 27 November, and about 2 more on 28 November,
+when I had the whole thing reviewed as an FTMO reviewer would and ran every case again on GitHub. In wall clock
+the logged blocks add up to about 18 hours, with breaks and other projects in between: the agents often worked
+unattended while I was away. The prototype
 ran within the first afternoon (design, the gate, the autopilot, the eval). The extra hours went into checking
 it where I wanted certainty rather than an impression (real bugs in someone else's code, planted bugs, a
 professional's repo, three cases run end to end on GitHub) and into cutting the design down after each of those
@@ -43,7 +45,7 @@ Python, a hosted dashboard, invariants as a separate concept.
 **15:00 to 15:10: on GitHub (about 1 h with the design rewrite, delegated)**
 - Decided by me: GitHub, not GitLab (the brief speaks of pull requests; GitLab came from one job post). A spend-limited key now, OIDC through a cloud (Bedrock here, Vertex at FTMO) as the design for no long-lived secret.
 - Delegated: `docs/design.md` rewritten around "people write issues" (2,450 to 1,760 words, every claim backed by a run or the eval); workflows `gate` (every pull request, gitleaks, the report as a comment by the CI bot), `autopilot` (an issue labeled `autopilot` becomes a pull request), `decide` (`/decide 1 reject` by someone with write access becomes a blind test, then code); CODEOWNERS on the owned paths; `gate decide`.
-- Ran: issue #2 (three sentences) became PR #3 in CI in 3.7 min for $0.55; `/decide 2 distinct` on PR #1 became a test and code in 2.6 min.
+- Ran (in the private development repo, before this one): issue #2 (three sentences) became PR #3 in CI in 3.7 min for $0.55; `/decide 2 distinct` on PR #1 became a test and code in 2.6 min.
 - Went wrong: the autopilot's author wrote its own entries into this build log (CLAUDE.md asks every session to); `docs/` is now the person's, the agent keeps `.factory/progress.md`. In CI there is no git user, so "who asked" failed until it came from the pull request. `/decide` first read the autopilot's cards, not the ones in the latest comment; the cards now travel in the comment. GitHub does not let Actions open pull requests by default (a repo setting); PR #3 was opened by hand.
 
 **15:30 to 16:00: FourEyes MCP, then lighter (about 30 min, delegated)**
@@ -92,3 +94,44 @@ Python, a hosted dashboard, invariants as a separate concept.
   saying so; a first PR without a tester only said "0 of 13"; a pip project's tests ran in the plugin's own
   Python (the Stop hook blocked an agent for a test that did not exist); `/decide` worked only on the
   autopilot's own branches; a reviewer's answer with a sentence before its JSON crashed the run. All fixed.
+
+**2026-11-28 17:40 to 18:20: the repo says one thing (delegated, decided by me)**
+- Decided by me: `/decide` stays only for the autopilot's own pull requests; a person answers the gate in one
+  sentence in the spec (v0.3.16). Then I had the agent read the whole repo as an FTMO reviewer would. It found
+  the repo contradicting itself: "owned invariants" next to "protected tests", `/decide` as the main way to
+  steer, GitLab and shadow agents in the use cases, and working notes marked "not for submission" in a public
+  repo.
+- Delegated: one vocabulary across CLAUDE.md, README, design and try-it; the working notes, the old use cases
+  and the first silent-failure run removed (they stay in git history); the upgrade notes moved from try-it to
+  CHANGELOG.md. Added to the design what a reviewer would ask: the factory as an attack surface (prompt
+  injection through an issue, what limits it, SAST designed), cost and waiting per pull request, the honest
+  reading of the silent-failure run (no wrong fix to catch, one false alarm in five), and the stacks after Python.
+- Written by hand: nothing.
+
+**2026-11-28 18:20 to 18:40: the evidence on GitHub (delegated, decided by me)**
+- Ran: the autopilot again in this public repo, issue #16 → PR #17, the gate green in CI. Two things broke only for
+  real: an old branch of the same name blocked the push, and the repo did not let Actions open pull requests (PR
+  #17 was opened by hand from the autopilot's branch).
+- Found on Petra's pull request and fixed in the factory: the gate's tester was told the code is in `src/` and in
+  CI wrote nothing (v0.3.17); the blind tests the gate writes were invisible to the person judging them (v0.3.18).
+  The rest was the spec: "dates, not instants" and four examples with exact numbers, each checked locally.
+
+**2026-11-28 18:40 to 19:00: the same branch, the same verdict (delegated, decided by me)**
+- Found on Petra's pull request: the gate wrote new blind tests on every run, so the same code was blocked, then
+  passed. Now the gate's tester writes them once per spec, closes its own gaps, and commits them as the tester
+  (v0.3.19). Tried from the branch on that pull request before the release: 28 of 28 faults caught, and a second
+  run found the tests in place and gave the same verdict.
+- Decided by me: owned files are reported, not blocked by the gate. The block never cleared, not even after the
+  owner approved; CODEOWNERS with branch protection enforces the approval, and setup offers it.
+- Went wrong, only for real: the tester's commit starts one more run, and Anthropic's code review refuses a run
+  started by a bot. It now skips the tester's commit.
+
+**2026-11-28 19:10 to 20:10: a held-out catch (delegated, decided by me)**
+- An independent review (an agent that had not seen our work) said the factory had never stopped a bug that
+  plain Claude Code shipped, and that the humanize false-alarm number was tuned on its own bugs. Decided by me: run
+  the silent-failure bench on babel, which was never used for tuning.
+- Went wrong twice before the run counted: the checkouts had no locale data (the folder existed, so the copy
+  skipped it), then the gate put `babel/` itself on the path and its `numbers.py` shadowed Python's, so pytest
+  wrote no report. Both fixed; the second was a real bug of the gate for any repo whose source is a package.
+- Ran: plain Claude Code got 1 of 6 wrong and said done, after rewriting a maintainers' assertion. The gate
+  blocked it and asked about exactly that line. 2 false alarms in 5 correct fixes. $2.29.

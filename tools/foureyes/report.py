@@ -22,6 +22,15 @@ def report(factory: Factory, res: Result, head: str) -> str:
     out = [f"## Four Eyes gate\n\n{verdict} Tier **{res.tier}**.\n"]
     if res.blocks:
         out += ["### What blocks it\n"] + [f"- {b}" for b in res.blocks] + [""]
+    if res.unattested:
+        out.append(f"**Not written by the factory's tester:** {', '.join(f'`{f}`' for f in res.unattested)}. They sit in "
+                   "the tester's folder without its signature, so they count as the author's tests.\n")
+    if not res.attested and res.files:
+        out.append("*Run without the factory's key: who wrote the tests in the tester's folder is not verified here; "
+                   "CI checks it.*\n")
+    if res.owned_changed:
+        out.append(f"**Owned files changed:** {', '.join(f'`{f}`' for f in res.owned_changed)}. Their owners approve "
+                   "the merge (CODEOWNERS, enforced by branch protection).\n")
 
     if res.review and res.review.map:
         out.append("### Decide only these\n")
@@ -37,7 +46,7 @@ def report(factory: Factory, res: Result, head: str) -> str:
     if res.open:
         out.append("### The tester asked\n")
         out.append("Where the issue is silent the tester guessed, and the code chose otherwise. Neither blocks; "
-                   "say which is right, for example `/decide Q1 code`.\n")
+                   "say which is right in one sentence in the description (on the autopilot's pull requests: `/decide Q1 code`).\n")
         for i, f in enumerate(res.open, 1):
             out.append(f"- **Q{i}** `{f.test}`: {f.message}")
         out.append("")
@@ -46,7 +55,7 @@ def report(factory: Factory, res: Result, head: str) -> str:
 
     if res.assumptions:
         out.append(f"<details><summary>The plan made {len(res.assumptions)} assumptions where the issue was silent. "
-                   "Change any with <code>/decide A3 what it should be</code></summary>\n")
+                   "Change any with one sentence in the description (on the autopilot's: <code>/decide A3 ...</code>)</summary>\n")
         out += [f"- **A{i}** {a}" for i, a in enumerate(res.assumptions, 1)]
         out.append("\n</details>\n")
 
@@ -59,6 +68,8 @@ def report(factory: Factory, res: Result, head: str) -> str:
         inv = rule_of(factory, f)
         label = f"**{inv.id}** {inv.statement} *Why it matters:* {inv.why}" if inv else f"`{f.test}`"
         out.append(f"- {f.suite}: {label}\n  `{f.message}`")
+        if src := res.blind_sources.get(f.test):
+            out.append(f"  <details><summary>What the tester expected</summary>\n\n```python\n{src}\n```\n  </details>")
     if res.failures:
         out.append("")
     if res.preexisting:
@@ -87,7 +98,7 @@ def report(factory: Factory, res: Result, head: str) -> str:
                     for m in res.mutants if (i := m.id) in res.equivalent]
             out.append("\n</details>\n")
 
-    if res.proposal:
+    if res.proposal and res.proposal["after"] > res.proposal["before"]:  # one that catches nothing more is noise
         p = res.proposal
         out.append("### For the owners of the protected tests\n")
         out.append(

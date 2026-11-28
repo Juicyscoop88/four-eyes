@@ -96,6 +96,9 @@ built themselves (`adopters`) and where their requests go (`requests`). Never as
    - `.github/ISSUE_TEMPLATE/four-eyes.yml` from the issue form template.
    - `.github/CODEOWNERS`: the money paths and the owned paths with the team the person named; for an adopted
      tool, the `adopters`, and the business owner on `tests/protected/` (they decide what must never break).
+   - **Branch protection** on the default branch: a pull request, the `gate` check, and an approval from code
+     owners. Owned files are approved there, not by the gate. Turn it on with `gh api` only after the person's go
+     (it changes how everyone merges); without admin rights, tell them which admin to ask.
    - `factory.yaml` from the template, filled with what you found and heard. Delete the comments that do
      not apply. `python` is the interpreter the project's setup creates (for uv: `.venv/bin/python`); the
      test command runs with it (`.venv/bin/python -m pytest`).
@@ -241,17 +244,17 @@ permissions:
 jobs:
   gate:
     if: github.event_name == 'pull_request'
-    uses: Juicyscoop88/four-eyes/.github/workflows/gate.yml@v0.3.16
+    uses: Juicyscoop88/four-eyes/.github/workflows/gate.yml@v0.3.21
     with: { setup: "SETUP" }
     secrets: inherit   # ANTHROPIC_API_KEY for the reviewer
   autopilot:
     if: github.event_name == 'issues'
-    uses: Juicyscoop88/four-eyes/.github/workflows/autopilot.yml@v0.3.16
+    uses: Juicyscoop88/four-eyes/.github/workflows/autopilot.yml@v0.3.21
     with: { setup: "SETUP" }
     secrets: inherit
   decide:
     if: github.event_name == 'issue_comment'
-    uses: Juicyscoop88/four-eyes/.github/workflows/decide.yml@v0.3.16
+    uses: Juicyscoop88/four-eyes/.github/workflows/decide.yml@v0.3.21
     with: { setup: "SETUP" }
     secrets: inherit
 ```

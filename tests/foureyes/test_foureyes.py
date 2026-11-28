@@ -320,6 +320,49 @@ def test_a_hand_made_change_gets_blind_tests_from_the_gate(tmp_path, monkeypatch
     assert not (root / "tests/blind").exists()  # the branch is unchanged
 
 
+def test_a_failing_blind_test_the_gate_wrote_is_shown_in_the_report(tmp_path, monkeypatch):
+    # Petra's pull request: two of the gate's blind tests failed, and nobody could see what they expected.
+    from foureyes import agents
+    from foureyes.check import check
+    from foureyes.report import report
+
+    def tester(factory, task, name, gaps=(), model=None, dest_root=None, fresh=False):
+        (dest_root / "tests/blind").mkdir(parents=True, exist_ok=True)
+        (dest_root / "tests/blind/test_this_change.py").write_text(
+            "from calc import triple\n\n\ndef test_triple():\n    assert triple(2) == 7\n")
+        return agents.AgentRun("tester", "haiku", "", 0.01, 1), ["tests/blind/test_this_change.py"]
+
+    def reviewer(factory, task, diff, facts):
+        return agents.Review(agents.AgentRun("reviewer", "haiku", "", 0.01, 1), [], [], "")
+
+    monkeypatch.setattr(agents, "write_blind_tests", tester)
+    monkeypatch.setattr(agents, "review", reviewer)
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    (root / "src/calc.py").write_text("def double(x):\n    return x * 2\n\n\ndef triple(x):\n    return x * 3\n")
+    factory = load(root)
+    res = check(factory, "main", "Add triple.", True, log=lambda m: None)
+    assert "assert triple(2) == 7" in report(factory, res, "HEAD")
+
+
+def test_a_tester_that_writes_nothing_says_why_in_the_report(tmp_path, monkeypatch):
+    # Petra's pull request: the tester left after 14 seconds without a test, and the gate only said "0 of 28".
+    from foureyes import agents
+    from foureyes.check import check
+
+    def tester(factory, task, name, gaps=(), model=None, dest_root=None, fresh=False):
+        return agents.AgentRun("tester", "haiku", "There is no src/ folder here. Nothing to test.", 0.02, 1), []
+
+    def reviewer(factory, task, diff, facts):
+        return agents.Review(agents.AgentRun("reviewer", "haiku", "", 0.01, 1), [], [], "")
+
+    monkeypatch.setattr(agents, "write_blind_tests", tester)
+    monkeypatch.setattr(agents, "review", reviewer)
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    (root / "src/calc.py").write_text("def double(x):\n    return x * 2\n\n\ndef triple(x):\n    return x * 3\n")
+    res = check(load(root), "main", "Add triple.", True, log=lambda m: None)
+    assert "the tester wrote no tests. It said: There is no src/ folder here." in res.blocks
+
+
 def test_an_owned_file_is_locked_unless_git_says_it_is_new(tmp_path):
     # Card 1 of PR #20 (deny-in-repo): a fresh `git init` drafts freely, a folder git cannot read stays locked.
     import subprocess
@@ -451,3 +494,120 @@ def test_an_agents_json_with_a_sentence_around_it_is_still_read():
 
     assert json_block('```json\n{"a": 1}\n```') == {"a": 1}
     assert json_block('Here is the review:\n{"a": {"b": 2}}\nThat is all.') == {"a": {"b": 2}}
+
+
+def test_the_gates_blind_tests_are_written_once_per_spec_and_kept(tmp_path, monkeypatch):
+    # Petra's pull request: the gate wrote new blind tests on every run, so the same code was blocked, then passed.
+    import subprocess
+
+    from foureyes import agents
+    from foureyes.blind import SIG, pin
+
+    calls = []
+
+    def tester(factory, task, name, gaps=(), model=None, dest_root=None, fresh=False):
+        calls.append(task)
+        target = factory.root / "tests/blind/test_this_change.py"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("from calc import triple\n\n\ndef test_triple():\n    assert triple(2) == 6\n")
+        return agents.AgentRun("tester", "haiku", "", 0.01, 1), ["tests/blind/test_this_change.py"]
+
+    monkeypatch.setattr(agents, "write_blind_tests", tester)
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    (root / "src/calc.py").write_text("def double(x):\n    return x * 2\n\n\ndef triple(x):\n    return x * 3\n")
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=p", "-c", "user.email=p@p", "commit", "-qam", "triple"], cwd=root, check=True)
+    factory = load(root)
+
+    assert pin(factory, "main", "Add triple.", "petra", log=lambda m: None) == ["tests/blind/test_this_change.py"]
+    assert (root / "tests/blind/test_this_change.py").read_text().startswith(SIG)
+    log = subprocess.run(["git", "log", "-1", "--format=%an%n%B"], cwd=root, capture_output=True, text=True).stdout
+    assert log.startswith("tester agent") and "Requested-by: petra" in log
+
+    assert pin(factory, "main", "Add triple.", "petra", log=lambda m: None) == []  # same spec: the same tests
+    assert len(calls) == 1
+    pin(factory, "main", "Add triple. Negative numbers too.", "petra", log=lambda m: None)  # the spec changed
+    assert len(calls) == 2
+
+
+def test_an_owned_file_is_reported_and_left_to_its_owners_approval(tmp_path):
+    # A block here never cleared, not even after the owner approved: CODEOWNERS enforces the approval instead.
+    import subprocess
+
+    from foureyes.check import check
+    from foureyes.report import report
+
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    (root / "factory.yaml").write_text((root / "factory.yaml").read_text() + "# a comment\n")
+    factory = load(root)
+    res = check(factory, "main", None, False, log=lambda m: None)
+    assert res.passed and res.owned_changed == ["factory.yaml"]
+    assert "Their owners approve the merge" in report(factory, res, "HEAD")
+
+
+def test_the_reviewer_sees_the_change_not_the_factorys_records(tmp_path):
+    # An old gate report in the diff made the reviewer quote "0 of 17" under a run that caught 28 of 28.
+    import subprocess
+
+    from foureyes.diff import diff_text
+
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    (root / "src/calc.py").write_text("def double(x):\n    return x + x\n")
+    (root / ".factory/runs").mkdir(parents=True)
+    (root / ".factory/runs/old.md").write_text("independent tests caught 0 of 17\n")
+    (root / "gate-report.md").write_text("Blocked\n")
+    text = diff_text(root, "main")
+    assert "x + x" in text and "0 of 17" not in text and "Blocked" not in text
+
+
+def test_a_source_that_is_itself_a_package_is_imported_from_its_parent(tmp_path):
+    # babel: with babel/ itself on the path, its numbers.py shadowed Python's and pytest wrote no report.
+    from foureyes.tests import import_root
+
+    (tmp_path / "babel").mkdir()
+    (tmp_path / "babel/__init__.py").write_text("")
+    (tmp_path / "src/orders").mkdir(parents=True)
+    assert import_root(tmp_path, "babel") == tmp_path
+    assert import_root(tmp_path, "src") == tmp_path / "src"
+
+
+def test_tests_in_the_testers_folder_count_only_with_the_factorys_signature(tmp_path, monkeypatch):
+    # An independent review: anyone could put their own tests in tests/blind and have them counted as independent.
+    import subprocess
+
+    from foureyes.blind import sign
+    from foureyes.check import check
+
+    monkeypatch.setenv("FOUREYES_KEY", "ci-only")
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    (root / "src/calc.py").write_text("def double(x):\n    return x + x\n")
+    (root / "tests/blind").mkdir(parents=True)
+    mine = root / "tests/blind/test_mine.py"
+    mine.write_text("from calc import double\n\n\ndef test_double():\n    assert double(2) == 4\n")
+    res = check(load(root), "main", None, False, log=lambda m: None)
+    assert res.unattested == ["tests/blind/test_mine.py"] and not res.caught("tester")
+
+    sign(mine)  # what only the factory's tester can do in CI
+    res = check(load(root), "main", None, False, log=lambda m: None)
+    assert res.unattested == [] and res.caught("tester")
+
+    mine.write_text(mine.read_text().replace("== 4", "!= 5"))  # changed after signing: someone else's again
+    assert check(load(root), "main", None, False, log=lambda m: None).unattested == ["tests/blind/test_mine.py"]
+
+
+def test_the_pull_requests_code_runs_without_the_factorys_secrets(tmp_path, monkeypatch):
+    # The gate's reviewer on PR #23: a test in the pull request could read the signing key from its environment.
+    from foureyes.tests import run_suites
+
+    monkeypatch.setenv("FOUREYES_KEY", "ci-only")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    root = small_repo(tmp_path, {
+        "src/calc.py": "x = 1\n",
+        "tests/test_env.py": "import os\n\n\ndef test_no_secret():\n"
+                             "    assert 'FOUREYES_KEY' not in os.environ and 'ANTHROPIC_API_KEY' not in os.environ\n",
+    })
+    failures, total = run_suites(load(root), root)
+    assert total == 1 and not failures

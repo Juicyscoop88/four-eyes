@@ -7,7 +7,7 @@ on:
   workflow_call:  # other repos call this same workflow: their factory.yaml, this repo's gate
     inputs:
       setup: { type: string, default: "", description: "the project's own setup, for example `uv sync` or `pip install -e .[test]`" }
-      foureyes: { type: string, default: "git+https://github.com/Juicyscoop88/four-eyes@v0.3.16" }
+      foureyes: { type: string, default: "git+https://github.com/Juicyscoop88/four-eyes@v0.3.21" }
 
 permissions:
   contents: read
@@ -27,7 +27,10 @@ jobs:
   # FourEyes' reviewer only makes the decision cards and checks the task and the invariants.
   review:
     # Not for pull requests from forks: the key and write access never reach code from outside the company.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Nor for the tester's own commit of blind tests: it adds tests only, and the code was reviewed in the run before.
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,9 +58,17 @@ jobs:
 
   gate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write        # the gate's blind tests are committed to the pull request's branch, once per spec
+      pull-requests: write
+    env:
+      SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
+          # The branch itself, not the merge commit, so the tester's commit can be pushed. A fork stays read-only.
+          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref || '' }}
       - uses: astral-sh/setup-uv@v6
       - name: FourEyes
         env:
@@ -75,10 +86,15 @@ jobs:
       - name: gate
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FOUREYES_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # signs the tester's tests; a dedicated secret in production
           FACTORY_TASK: ${{ github.event.pull_request.body }}
           FACTORY_REQUESTED_BY: ${{ github.event.pull_request.user.login }}
         # Without the key the reviewer does not run, and the report says so.
-        run: $FE check --base "origin/${{ github.base_ref }}" ${{ secrets.ANTHROPIC_API_KEY != '' && '--agents' || '' }}
+        run: $FE check --base "origin/${{ github.base_ref }}" ${{ secrets.ANTHROPIC_API_KEY != '' && '--agents' || '' }} ${{ env.SAME_REPO == 'true' && '--pin-blind' || '' }}
+      - name: the tester's commits to the branch
+        if: always() && env.SAME_REPO == 'true'
+        # The push starts one more run of the gate on the same tests: it finds them in place and gives the same verdict.
+        run: git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
       - name: report on the pull request
         if: always()
         env:
