@@ -92,3 +92,16 @@ Python, a hosted dashboard, invariants as a separate concept.
   saying so; a first PR without a tester only said "0 of 13"; a pip project's tests ran in the plugin's own
   Python (the Stop hook blocked an agent for a test that did not exist); `/decide` worked only on the
   autopilot's own branches; a reviewer's answer with a sentence before its JSON crashed the run. All fixed.
+
+**2026-11-28 17:40 to 18:20: the repo says one thing (delegated, decided by me)**
+- Decided by me: `/decide` stays only for the autopilot's own pull requests; a person answers the gate in one
+  sentence in the spec (v0.3.16). Then I had the agent read the whole repo as an FTMO reviewer would. It found
+  the repo contradicting itself: "owned invariants" next to "protected tests", `/decide` as the main way to
+  steer, GitLab and shadow agents in the use cases, and working notes marked "not for submission" in a public
+  repo.
+- Delegated: one vocabulary across CLAUDE.md, README, design and try-it; the working notes, the old use cases
+  and the first silent-failure run removed (they stay in git history); the upgrade notes moved from try-it to
+  CHANGELOG.md. Added to the design what a reviewer would ask: the factory as an attack surface (prompt
+  injection through an issue, what limits it, SAST designed), cost and waiting per pull request, the honest
+  reading of the silent-failure run (no wrong fix to catch, one false alarm in five), and the stacks after Python.
+- Written by hand: nothing.

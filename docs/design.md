@@ -16,10 +16,6 @@ says *designed, not built*.
 ---
 
 
-*Wording: "protected tests" are tests people own and no agent may change; a failing one always blocks. A lead or senior decides which, when it matters; setup never guesses them. What every change needs instead is a spec (what, why, one example): the tester writes its tests from it, and the gate asks for it when it is missing. The
-first versions called them owned invariants and kept each as a named rule in a YAML file; that stays optional
-(the sample domain here uses it), a folder of protected tests is enough.*
-
 ## 1. Definition
 
 **A software factory is the contract every change must meet on its way to main, plus an autopilot that meets
@@ -35,12 +31,12 @@ portal, not a deploy system (it ends at merge; their pipelines stay theirs), and
 | Order | Who | What the factory does |
 |---|---|---|
 | 1 | **Compliance lead** | Approver is never the author; every step is a commit by its role; secrets stopped before they exist |
-| 1 | **Senior engineer** | Owned invariants enforced on every change; a review map of three decisions instead of 2,000 lines |
+| 1 | **Senior engineer** | Protected tests enforced on every change; three questions instead of 2,000 lines |
 | 2 | **Early adopter** | Tests from a tester that never saw the code; measured, so rubber-stamping becomes visible |
 | 3 | **Team lead** | One plugin for the team; honest numbers per change (cost, catches, time) |
-| 3 | **Long tasks** | Progress file and one commit per step; any session or person continues from the branch |
+| 3 | **Long tasks** | Small pull requests and progress written down; any session or person continues from the branch |
 | 4 | **Platform engineer** | Agents in their own workspaces with their own short-lived identity *(OIDC designed, key in the prototype)* |
-| 5 | **Operations analyst** | Setup adopts their tool: their promises become owned invariants, the same gate as engineers |
+| 5 | **Operations analyst** | Setup adopts their tool: their promises become protected tests, the same gate as engineers |
 
 Compliance and the senior engineer come first: in a regulated trading firm they can block everything else,
 and one mechanism (the gate) serves both. Left alone: how people write code, IDEs, deploy pipelines.
@@ -49,7 +45,7 @@ and one mechanism (the gate) serves both. Left alone: how people write code, IDE
 
 ### The path of one change, as the prototype ran it
 
-The issue, as a person wrote it (UC8 from our use cases):
+The issue, as a person wrote it, after an incident:
 
 > *Last week the venue gateway redelivered execution reports after a reconnect and some fills were applied
 > twice. Applying the same execution twice must not change the order a second time.*
@@ -61,9 +57,9 @@ The issue, as a person wrote it (UC8 from our use cases):
 | Code | author agent | Implemented under the plugin's hooks until all suites were green |
 | Gate | the gate | All suites; 6 faults injected into the changed lines: tester's tests caught 6, author's own 5 |
 | Gaps | reviewer → tester | Faults nobody caught go to the reviewer, who rewrites them as behaviors in words; the tester adds tests, blind again. Loops until the tier's score is met |
-| Invariants | tester → owners | The owned invariants caught 0 of 6: the tester proposed an extension; the gate measured it before an owner sees it |
-| Review | **reviewer**, empty workspace | **Proposed a new owned invariant on its own: "an execution is applied at most once"** |
-| Decide | **person** | Three decision cards in the pull request comment, each with answers to pick (`/decide 2 reject`: the answer becomes a blind test first, then code) |
+| Protected | tester → owners | The protected tests caught 0 of 6: the tester proposed an extension; the gate measured it before an owner sees it |
+| Review | **reviewer**, empty workspace | **Proposed a new protected rule on its own: "an execution is applied at most once"** |
+| Decide | **person** | Three questions in the pull request comment, each with answers to pick. The person answers in one sentence in the spec; the tester turns it into a test, then the code follows |
 | Merge | **another person** | CODEOWNERS for money paths; then their own pipeline |
 
 ### After the merge: production stays the team's
@@ -71,17 +67,17 @@ The issue, as a person wrote it (UC8 from our use cases):
 Four Eyes ends at an approved merge, on purpose. Deploying is the team's existing pipeline, with its own
 approvals, feature flags and rollback: a factory that agents drive should not hold production credentials in a
 regulated firm, and nobody here would trust one that did. What crosses into production is the record: for any
-line running there, `why` goes back to the commit, its role, the person who asked, the decisions on the cards,
+line running there, `why` goes back to the commit, its role, the person who asked, the decisions in the spec,
 the tests that fail when the line breaks and the approvals. A bug that escapes comes back as an issue and, when
-it broke a promise, as a new owned invariant.
+it broke a promise, as a new protected test.
 
 ### The protocol: isolation is physical
 
 | Role | Sees | Never sees | Enforced by |
 |---|---|---|---|
 | Author | the repo | owned files as writable | PreToolUse hook denies the edit |
-| Tester | task, invariants, signatures and docstrings | implementation, author's tests and chat | a workspace where they do not exist |
-| Reviewer | task, diff, invariants, gate numbers | the author's conversation, the rest of the repo | an empty workspace |
+| Tester | spec, protected tests, signatures and docstrings | implementation, author's tests and chat | a workspace where they do not exist |
+| Reviewer | spec, diff, protected tests, gate numbers | the author's conversation, the rest of the repo | an empty workspace |
 
 A prompt that says "do not look at the code" is a wish. A workspace without the code is a guarantee. That is
 also why the tester is **not** a Claude Code subagent: a subagent shares the author's workspace.
@@ -99,13 +95,13 @@ servers). Hermetic, the same bug cost five times less, and nothing could leave t
 
 1. **The rule:** the gate in CI. Deterministic code: the verdict never waits on a model's judgment, and
    running it again gives the same answer. Any CI runs it; it is one command.
-2. **The path:** issue → autopilot → pull request with decision cards → `/decide`. The same autopilot from
-   an issue label in CI or from `/ship` on a laptop.
+2. **The path:** issue → autopilot → pull request with a person's questions → one sentence in the spec. The
+   same autopilot from an issue label in CI or from `/ship` on a laptop.
 3. **The guide:** the plugin, with hooks (local guards) and the Four Eyes MCP for people and agents in
-   Claude: `rules_for(path)` (owners, tier, invariants, standards) and `why(path, line)`.
+   Claude: `rules_for(path)` (owners, tier, protected tests, standards) and `why(path, line)`.
 
-**Code decides, agents advise.** Rules come in two kinds in `factory.yaml`: *invariants* (never broken,
-property-tested, the gate blocks) and *standards* (how it is done here: a design system and optimistic UI
+**Code decides, agents advise.** Rules come in two kinds in `factory.yaml`: *protected tests* (never broken,
+owned by people, the gate blocks) and *standards* (how it is done here: a design system and optimistic UI
 for apps, money handling for the core; served to the agent by `rules_for`, checked by the reviewer).
 Standards come in two layers: *company* standards (basics, the design system, money) ship with the factory,
 one version for every repo, and a repo only names them, so an update reaches all repos and none drifts;
@@ -116,7 +112,7 @@ more than their role may see.
 **General bug review is not rebuilt.** Anthropic's `code-review` plugin runs on every pull request through
 the official `claude-code-action` (several agents, each finding validated before it is posted, inline comments),
 and the same `/code-review` is enabled for every engineer locally. Four Eyes' reviewer does only what the factory
-knows: the task, the owned invariants, the gate's numbers, the decision cards.
+knows: the spec, the protected tests, the gate's numbers, the questions for a person.
 
 ## 4. People, day to day
 
@@ -124,21 +120,21 @@ What each person gets is attention back, not speed:
 
 | Who | Today | With Four Eyes |
 |---|---|---|
-| Senior engineer | reads 400 lines to trust them | answers the few cards only a person can decide (#479 on the bench: three questions) |
+| Senior engineer | reads 400 lines to trust them | answers the few questions only a person can decide (#479 on the bench: three) |
 | Early adopter | ships fast, tests from the same agent | keeps the speed; tests come from someone who never saw the code |
 | Team lead | setup lives in people's heads; no numbers | setup lives in the repo; `foureyes summary`: the team's week from the gate reports, never per person |
-| Long tasks | the next session starts from scratch | setup adds to `CLAUDE.md`: small pull requests along the way, progress written down; the autopilot commits every step |
+| Long tasks | the next session starts from scratch | setup adds to `CLAUDE.md`: small pull requests along the way, progress written down; the autopilot commits every step *(the long-task harness itself is Claude Code's, not rebuilt)* |
 | Compliance | "who is the author?" | the person who asked plus the agent; an approver who is neither; `why` traces each decision |
 | Analyst | a weekend tool nobody knows of | setup adopts it (secrets, client data, tests of what it promises), then `ship` or the issue form |
 
 **Tried on a professional's repo, not only on ours.** On
 [pandas_market_calendars](https://github.com/rsheftel/pandas_market_calendars) (exchange trading hours, 1700
 tests, its own CI, CODEOWNERS and AGENTS.md, a test already red on main), alone, as four people:
-- *the lead's setup* kept the team's CODEOWNERS, CI and AGENTS.md, turned four promises into owned invariants
+- *the lead's setup* kept the team's CODEOWNERS, CI and AGENTS.md, turned four promises into protected tests
   (each test checked by planting its bug) and found a real bug: two calendars not found by their own name;
 - *the senior's fix by hand*: the gate caught a flaw in the senior's own test (green alone, red in the full
-  suite), and its card asked the right question: which calendars does the guarantee cover?
-- *a colleague's agent* handed in code it had never run; the most useful output was a card on a choice it made
+  suite), and its question was the right one: which calendars does the guarantee cover?
+- *a colleague's agent* handed in code it had never run; the most useful output was a question on a choice it made
   silently: do trading halts count as open minutes for the risk desk's limits?
 - *the autopilot*: blind tests caught 84% of injected faults (27 of 32) and the bug I planted.
 
@@ -148,21 +144,21 @@ fault ran the whole repo (the gate on one change: about 26 minutes, now 2, same 
 no blind tests; setup could not correct its own draft and named a standard that did not fit; locking all of
 `.github/` forbade the team's own rule for agents.
 
-- **Where work starts:** an issue. The tester writes its tests from the issue alone, so `/four-eyes:ship` shapes it with the person: what, why, one example with numbers and the expected outcome, and at most three open questions with the answer it would assume (skipped ones become assumption cards). The form on GitHub asks the same. Or code by hand as today, which
-  gets blind tests and a review map on the pull request for free.
-- **Steering:** `/decide 2 reject`, `/decide A3 ...` in the pull request; or take the branch by hand and hand
-  it back.
+- **Where work starts:** an issue. The tester writes its tests from the issue alone, so `/four-eyes:ship` shapes it with the person: what, why, one example with numbers and the expected outcome, and at most three open questions with the answer it would assume (skipped ones are listed as assumptions). The form on GitHub asks the same. Or code by hand as today, which
+  gets blind tests and the gate's questions on the pull request for free.
+- **Steering:** answer a question in one sentence in the pull request description (in Claude Code: just say
+  it); the gate runs again and the tester checks it. Or take the branch by hand and hand it back.
 - **When it goes wrong:** a false block is overridden by the approver with a written reason. A bug that
-  escapes becomes a new invariant (the reviewer proposed one unprompted in the run above).
+  escapes becomes a new protected test (the reviewer proposed one unprompted in the run above).
 - **How we know it works for them** (the pilot's numbers, not a promise): a person's minutes per merged
-  change, defects that escape to production, the share of pull requests where the cards were enough, and the
+  change, defects that escape to production, the share of pull requests where the questions were enough, and the
   false alarm rate (a question asked that a person did not need).
 
 ## 5. Delegate, review, own
 
-Agents draft everything: plan, tests, code, first review, invariant proposals. A person reviews the plan's
-assumptions and the decision cards. A person **owns** what defines correctness (invariants) and what carries
-accountability (approval). **Never handed to an agent:** editing invariants, approving a merge, production
+Agents draft everything: plan, tests, code, first review, proposed protected tests. A person reviews the
+plan's assumptions and answers the questions. A person **owns** what defines correctness (protected tests) and what carries
+accountability (approval). **Never handed to an agent:** editing protected tests, approving a merge, production
 credentials, rotating keys.
 
 ## 6. Quality, security, governance (deep)
@@ -176,7 +172,7 @@ every suite ([eval.md](eval.md)):
 |---|---|
 | author's own tests | **5 of 15** |
 | tester, blind, on Haiku / Sonnet / Opus | 13 / 15 / 14 of 15 |
-| owned invariants | 0 of 15 |
+| protected tests | 0 of 15 |
 | **the gate's tests** | **14 of 15** |
 | reviewer, on the one no test caught | 1 of 1 |
 
@@ -186,7 +182,13 @@ What we learned, and changed:
   does not have to be the checks.
 - **Mutation scores saturate:** every tester scored 100%, so mutation does not tell a good tester from a weak
   one. It stays in the gate as a cheap floor; quality is measured by planted bugs.
-- **Invariants catch catastrophes, not task details.** That is their job; tasks are covered by blind tests.
+- **Protected tests catch catastrophes, not task details.** That is their job; tasks are covered by blind tests.
+- **On correct code the gate should stay quiet, and mostly does.** Plain Claude Code fixed 10 real bugs from
+  2026 correctly on its own ([silent.md](silent.md)). The gate passed 8 and asked about 2 that needed no
+  question (one false alarm in five). That is the honest number: the value is not catching a model's bugs
+  where it gets them right, it is the blind tests on every change, the questions on choices made silently, and
+  a measured weak spot where the author's own tests are thin. Lowering the false alarms is the pilot's first
+  job.
 - **So the factory tests its testers.** Once a week an adversary plants bugs in the open factory pull requests
   and measures what the blind tests catch (`calibrate` workflow). The number says how far a repo's tests can
   be trusted, and which tester model is worth its cost there.
@@ -198,6 +200,16 @@ What we learned, and changed:
 - **Identity:** the report is posted by the CI bot, never an engineer's account. At FTMO: OIDC to Vertex AI,
   no long-lived key anywhere *(designed; the prototype uses a spend-limited key)*.
 
+- **The factory itself is an attack surface.** An issue's text goes into an agent's prompt, so a hostile
+  issue is a prompt injection with an API key nearby. What limits it, as built: only people with write access
+  start the autopilot (a label) or `/decide` (checked in the workflow); the tester has no shell and the author's
+  shell runs only the test command; no role gets an MCP server `factory.yaml` does not name; each workflow has
+  the narrowest GitHub permissions; the key is spend-limited. What an injection could still do is write bad
+  code into a pull request, and that is exactly what the blind tests, the gate and a person's approval are
+  for. *Designed, not built:* the key replaced by OIDC, and a SAST step (Semgrep or GitLab SAST, both
+  existing) for the security lead's question "did an agent add a vulnerability?". Today that question has
+  only gitleaks and the general `code-review`.
+
 ### Authorship, approval, audit
 
 Every step is a commit by its role (`author agent`, `tester agent`, …) with `Requested-by`. The requester is
@@ -205,12 +217,21 @@ accountable for intent; a different person approves (CODEOWNERS on money paths).
 roles ran, on which models, what they caught and what it cost.
 
 **`why` answers the regulator in one question.** Asked in Claude *"why does line 64 exist and who decided?"*,
-the MCP returns the commit and its role, who asked, the person's decision on the card, the tests that fail
+the MCP returns the commit and its role, who asked, the person's decision in the spec, the tests that fail
 when that line is broken (found by breaking it), and the pull request with its approvals.
+
+### Cost and waiting
+
+On the bench the autopilot cost $0.52 to $0.81 per change once its agents were hermetic, and the gate took 2
+to 12 minutes. A senior should not wait on that for a one-line fix, so it does not block anyone by default:
+the first weeks it only reports, and the risk tier decides how much runs (on `low` paths no mutation floor,
+on `money` the full gate). The number that matters is not dollars per pull request but a person's minutes per
+merged change, and that is what the pilot measures. If all of 500 pull requests a week went through the autopilot,
+that is roughly $260 to $400 a week, about one engineer's day.
 
 ### Risk tiers (`factory.yaml`)
 
-`money` (orders, risk, payouts): invariants, mutation floor 80%, senior approver. `standard`: 50%. `low`: no floor.
+`money` (orders, risk, payouts): protected tests, mutation floor 80%, senior approver. `standard`: 50%. `low`: no floor.
 
 ## 7. Apps by non-engineers
 
@@ -224,7 +245,7 @@ Czech: the password ("rotate it, deleting it from the code does not fix copies a
 a laptop, no git and no tests, and a bug planted on purpose that it found on its own (a bank row missing from
 the export was neither matched nor on the CHECK list, so a payout could vanish without a trace). Then it asked
 what the analyst knows: where a mistake hurts clients or money, who approves, and what the tool must always
-promise ("every row is either matched or flagged"). The promises became owned invariants with property tests
+promise ("every row is either matched or flagged"). The promises became protected tests
 on a made-up sample, the exports left the repo, the password went to the secret manager. For a tool with a
 page, it recommends the company design system and keeps the analyst's own look if they choose to.
 
@@ -238,7 +259,7 @@ through a read-only masked API, pushes to an internal sandbox, production after 
 - **Value before effort:** the first thing a skeptic sees is blind tests and a review map on *their own*
   hand-written pull request. They changed nothing and got something.
 - **Never slower:** quiet when you are right. The first weeks it only reports.
-- **The ladder, nobody has to climb:** 0 meet the gate in CI · 1 plugin locally · 2 answer decision cards ·
+- **The ladder, nobody has to climb:** 0 meet the gate in CI · 1 plugin locally · 2 answer the gate's questions ·
   3 write only issues. Everyone sees the next step.
 - **The skeptical senior** keeps writing money code by hand; the factory tests and reviews it. Over weeks the
   numbers show where an agent would have been fine. Trust comes from their own data.
@@ -255,7 +276,7 @@ verdict. A senior stops repeating the same review; a junior gets better faster.
 | Weeks | Build | Learn |
 |---|---|---|
 | 1 to 2 | Gate, report only, on one FTMO and one OANDA repo | False alarm rate; what blind tests find on real code |
-| 3 to 6 | Plugin, decision cards, invariants proposed for those repos | Review time; which tester model is worth it there |
+| 3 to 6 | Plugin, questions in the spec, protected tests proposed for those repos | Review time; which tester model is worth it there |
 | 7 to 10 | Gate blocks on `money`; OIDC; cost per change in Grafana | Cost per merged change; compliance's view of the trail |
 | 11 to 13 | Autopilot from issues for volunteers; paved road design | Where people take the wheel, and why |
 
@@ -265,7 +286,10 @@ verdict. A senior stops repeating the same review; a junior gets better faster.
 - The tester needs a clear interface; the author writes signatures first.
 - Laptop guards are a convenience, the gate is the rule: hooks warn Claude early, a shell command can get past them, the gate in CI never lets it through.
 - The reviewer misses things. It narrows attention; approval stays human.
-- Invariants are only as good as their owners. The factory makes them cheap to propose, not correct.
+- Protected tests are only as good as their owners. The factory makes them cheap to propose, not correct.
 - Checked on our sample domain, two open-source libraries and one professional repo, all Python. Blind tests
-  and mutation work on Python only; another stack gets the guardrails, the reviewer and its own test suite.
+  and mutation work on Python only today; another stack gets the guardrails, the reviewer and its own test
+  suite. The design does not depend on Python: the tester's blank workspace needs only the signatures, and
+  mutation comes from existing tools (Stryker for TypeScript, Infection for PHP, Mull for C++). The first
+  stack after Python is TypeScript, OANDA's trading platform.
 - It stops at an approved merge: deployment is the team's pipeline (see "After the merge").
