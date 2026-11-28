@@ -75,7 +75,7 @@ def run_suites(
     env = {k: v for k, v in os.environ.items() if k not in SECRETS}
     env |= {"PYTHONPATH": str(import_root(workdir, factory.source)), "PYTHONDONTWRITEBYTECODE": "1"}
     try:
-        subprocess.run(
+        out = subprocess.run(
             sandbox.wrap(factory, workdir, [factory.python, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                                             f"--junitxml={report}", *ignore, *folders]),
             cwd=workdir, env=env, capture_output=True, text=True, timeout=timeout,
@@ -83,7 +83,9 @@ def run_suites(
     except subprocess.TimeoutExpired:
         return [Failure("timeout", "all", f"tests did not finish in {timeout} s")], 0
     if not report.exists():
-        return [Failure("collection", "all", f"pytest wrote no report: is pytest installed for {factory.python}?")], 0
+        # Say what went wrong, not a guess: the sandbox not starting looked the same as pytest missing.
+        said = " ".join((out.stderr or out.stdout).strip().splitlines()[-3:])[-400:]
+        return [Failure("collection", "all", f"pytest wrote no report ({factory.python}): {said or 'no output'}")], 0
     failures, total = [], 0
     for case in ET.parse(report).getroot().iter("testcase"):
         total += 1
