@@ -102,3 +102,8 @@ the autopilot's own pull requests. The CLAUDE.md section from setup says the sam
 
 The gate's tester is told where the source is (`source` in `factory.yaml`, not always `src/`), and when it writes no
 tests the gate blocks with its own words instead of only "0 of 28". Pins to `@v0.3.17`.
+
+## From v0.3.17 to v0.3.18
+
+A failing blind test the gate wrote is shown in the report (*What the tester expected*): it exists only in the
+gate's copy, so a person could not judge it before. Pins to `@v0.3.18`.
