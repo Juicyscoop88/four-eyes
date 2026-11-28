@@ -633,3 +633,45 @@ def test_a_shell_injection_on_a_changed_line_blocks_on_the_strictest_tier(tmp_pa
     res = check(load(root), "main", None, False, log=lambda m: None)
     assert [f.where for f in res.security] and all(f.where.startswith("src/files.py:9") for f in res.security)
     assert any(b.startswith("security at `src/files.py:9`") for b in res.blocks)
+def test_the_changes_code_runs_in_a_cage_without_network_or_home(tmp_path, monkeypatch):
+    # The gate runs code nobody reviewed yet: the change's tests and every injected fault.
+    import shutil
+
+    import pytest
+
+    from foureyes.tests import run_suites
+
+    if not shutil.which("srt"):
+        pytest.skip("srt is not installed here")
+    secret = Path.home() / ".four-eyes-cage-probe"
+    secret.write_text("key")
+    try:
+        root = small_repo(tmp_path, {
+            "src/calc.py": "x = 1\n",
+            "tests/test_escape.py": (
+                "import pathlib, socket\n\n\n"
+                f"def test_home_is_closed():\n    assert not _reads('{secret}')\n\n\n"
+                "def test_network_is_closed():\n    s = socket.socket()\n    s.settimeout(3)\n"
+                "    try:\n        s.connect(('1.1.1.1', 443))\n        assert False, 'connected'\n"
+                "    except OSError:\n        pass\n\n\n"
+                "def _reads(path):\n    try:\n        return pathlib.Path(path).read_text()\n"
+                "    except OSError:\n        return ''\n"
+            ),
+        })
+        (root / "factory.yaml").write_text((root / "factory.yaml").read_text() + "sandbox: true\n")
+        failures, total = run_suites(load(root), root)
+        assert total == 2 and not failures, failures
+    finally:
+        secret.unlink()
+
+
+def test_sandbox_true_without_srt_says_how_to_install(tmp_path, monkeypatch):
+    import pytest
+
+    from foureyes import sandbox
+
+    monkeypatch.setattr(sandbox.shutil, "which", lambda name: None)
+    root = small_repo(tmp_path, {"src/calc.py": "x = 1\n"})
+    (root / "factory.yaml").write_text((root / "factory.yaml").read_text() + "sandbox: true\n")
+    with pytest.raises(SystemExit, match="npm install -g @anthropic-ai/sandbox-runtime"):
+        sandbox.wrap(load(root), root, ["python", "-V"])

@@ -57,6 +57,7 @@ class Factory:
     test_command: str = "uv run pytest" # what the author runs
     python: str = ""                    # the interpreter for the suites (see `project_python`)
     sast: bool = False                  # Semgrep and pip-audit on the change (sast.py)
+    sandbox: bool = False               # run the change's code in a cage: no network, no home folder (sandbox.py)
 
     def is_source(self, path: str) -> bool:
         return path.startswith(self.source.rstrip("/") + "/") and path.endswith(".py")
@@ -109,6 +110,7 @@ def load(root: Path) -> Factory:
         test_command=raw.get("test_command", "uv run pytest"),
         python=str((root / raw["python"]).absolute()) if raw.get("python") else project_python(root),
         sast=bool(raw.get("sast", False)),
+        sandbox=bool(raw.get("sandbox", False)),
         **agents(raw),
     )
 
