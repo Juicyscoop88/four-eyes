@@ -528,3 +528,19 @@ def test_the_gates_blind_tests_are_written_once_per_spec_and_kept(tmp_path, monk
     assert len(calls) == 1
     pin(factory, "main", "Add triple. Negative numbers too.", "petra", log=lambda m: None)  # the spec changed
     assert len(calls) == 2
+
+
+def test_an_owned_file_is_reported_and_left_to_its_owners_approval(tmp_path):
+    # A block here never cleared, not even after the owner approved: CODEOWNERS enforces the approval instead.
+    import subprocess
+
+    from foureyes.check import check
+    from foureyes.report import report
+
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    (root / "factory.yaml").write_text((root / "factory.yaml").read_text() + "# a comment\n")
+    factory = load(root)
+    res = check(factory, "main", None, False, log=lambda m: None)
+    assert res.passed and res.owned_changed == ["factory.yaml"]
+    assert "Their owners approve the merge" in report(factory, res, "HEAD")

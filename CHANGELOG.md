@@ -107,3 +107,11 @@ tests the gate blocks with its own words instead of only "0 of 28". Pins to `@v0
 
 A failing blind test the gate wrote is shown in the report (*What the tester expected*): it exists only in the
 gate's copy, so a person could not judge it before. Pins to `@v0.3.18`.
+
+## From v0.3.18 to v0.3.19
+
+The gate's blind tests for a change written by hand are written once per spec, get a round for what they
+missed, and are committed to the pull request as the tester: the same branch gets the same verdict. The gate
+no longer blocks owned files (a block that never cleared, even after the owner approved); it reports them, and
+CODEOWNERS with branch protection enforces the approval. Setup offers branch protection. The workflow's gate
+job needs `contents: write` (the template already grants it). Pins to `@v0.3.19`.

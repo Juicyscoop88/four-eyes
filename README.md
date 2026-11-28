@@ -62,8 +62,8 @@ uv run foureyes eval amend-quantity duplicate-fills average-price   # plant bugs
 - Mutation scores saturate; planted bugs, not mutation, tell a good tester from a weak one.
 - The reviewer misses things. It narrows a person's attention; approval stays human.
 - Not built: OIDC, the paved road for non-engineers, a hosted MCP across repos.
-- **This repo had one person.** The gate asks for an approver who is not the author, and nobody else was here, so
-  its pull requests show the gate red ("owner approval required") and were merged by their author. That is the
-  gate working; a team turns on branch protection and the second person exists.
+- **This repo had one person.** Its pull requests were merged by their author, with no second approver. Until
+  v0.3.19 the gate also blocked every change to owned files ("owner approval required") and nothing could clear
+  it, so they show red. Now the gate reports owned files and CODEOWNERS with branch protection enforces the approval.
 
 Data is synthetic. Built mainly by directing Claude Code.
