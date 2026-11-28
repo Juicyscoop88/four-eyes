@@ -22,7 +22,8 @@ Grafana. We do not build what exists.
 
 ## Three parts, each once
 
-1. **The rule:** `foureyes check` in CI, deterministic. Code decides; a model never gives the verdict.
+1. **The rule:** `foureyes check` in CI. The verdict is code over the tests in the branch; models write tests
+   and questions. The one model judgment that can block is a reviewer's finding marked as a block.
 2. **The path:** `foureyes autopilot`: issue → plan → blind tests → code → gate → its own gaps closed → pull
    request with questions for a person. From an issue label in CI, or `/ship` on a laptop.
 3. **The guide:** plugin `four-eyes`, arrives with the repo: hooks, `/four-eyes:setup`, `/four-eyes:ship`, and

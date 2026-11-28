@@ -187,12 +187,16 @@ What we learned, and changed:
 - **Mutation scores saturate:** every tester scored 100%, so mutation does not tell a good tester from a weak
   one. It stays in the gate as a cheap floor; quality is measured by planted bugs.
 - **Protected tests catch catastrophes, not task details.** That is their job; tasks are covered by blind tests.
-- **On correct code the gate should stay quiet, and mostly does.** Plain Claude Code fixed 10 real bugs from
-  2026 correctly on its own ([silent.md](silent.md)). The gate passed 8 and asked about 2 that needed no
-  question (one false alarm in five). That is the honest number: the value is not catching a model's bugs
-  where it gets them right, it is the blind tests on every change, the questions on choices made silently, and
-  a measured weak spot where the author's own tests are thin. Lowering the false alarms is the pilot's first
-  job.
+- **Plain Claude Code against the gate, on real bugs.** On humanize, plain Claude Code fixed 10 real 2026 bugs
+  correctly ([silent.md](silent.md)): there was nothing to stop. The gate passed 8 and asked about 2 that needed
+  no question. That run is in-sample: a first version raised 5 false alarms on the same 10, and the gate was
+  tuned on them. **Held out, on babel** (6 real bugs, never used for tuning, [silent-babel.md](silent-babel.md)):
+  plain Claude Code got 1 wrong and said done. To make its fix pass, it rewrote a maintainers' assertion
+  (Italian 1234 from `1 mila` to `mille`); the maintainers' hidden tests fail on it. The gate blocked it, and its
+  question was exactly that change: *"Is 'mille' acceptable for Italian 1234?"*. Honestly: it blocked on the
+  score floor, not on a failing blind test, and a person still had to read the question. A protected test would
+  have stopped it outright, since no agent may change one. The cost of that catch: 2 false alarms in 5 correct
+  fixes, the number the pilot has to bring down.
 - **So the factory tests its testers.** Once a week an adversary plants bugs in the open factory pull requests
   and measures what the blind tests catch (`calibrate` workflow). The number says how far a repo's tests can
   be trusted, and which tester model is worth its cost there.

@@ -48,7 +48,8 @@ production design: no long-lived key).
 
 ```bash
 uv sync
-uv run pytest                                  # the sample domain, protected tests, blind tests, the gate's own tests
+uv run pytest                                  # the sample domain, protected tests, the gate's own tests
+                                               # (blind tests live on the factory/* branches and in pull requests)
 uv run foureyes autopilot issues/average-price.md  # the whole path on a branch (needs `claude` signed in)
 uv run foureyes eval amend-quantity duplicate-fills average-price   # plant bugs, see what catches them
 ```

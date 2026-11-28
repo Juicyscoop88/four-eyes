@@ -3,8 +3,10 @@
 The brief asks for: what was delegated, what was reviewed, what was written by hand, what went wrong, and how much time was spent.
 Agent: Claude Code (Opus 5.5), directed from a team chat. Times are wall clock.
 
-**Time, in short.** About 7 hours of my own attention over two days (26 and 27 November, longer in wall clock),
-with breaks and other projects in between: the agents often worked unattended while I was away. The prototype
+**Time, in short.** About 7 hours of my own attention on 26 and 27 November, and about 2 more on 28 November,
+when I had the whole thing reviewed as an FTMO reviewer would and ran every case again on GitHub. In wall clock
+the logged blocks add up to about 18 hours, with breaks and other projects in between: the agents often worked
+unattended while I was away. The prototype
 ran within the first afternoon (design, the gate, the autopilot, the eval). The extra hours went into checking
 it where I wanted certainty rather than an impression (real bugs in someone else's code, planted bugs, a
 professional's repo, three cases run end to end on GitHub) and into cutting the design down after each of those
@@ -123,3 +125,13 @@ Python, a hosted dashboard, invariants as a separate concept.
   owner approved; CODEOWNERS with branch protection enforces the approval, and setup offers it.
 - Went wrong, only for real: the tester's commit starts one more run, and Anthropic's code review refuses a run
   started by a bot. It now skips the tester's commit.
+
+**2026-11-28 19:10 to 20:10: a held-out catch (delegated, decided by me)**
+- An independent review (an agent that had not seen our work) said the factory had never stopped a bug that
+  plain Claude Code shipped, and that the humanize false-alarm number was tuned on its own bugs. Decided by me: run
+  the silent-failure bench on babel, which was never used for tuning.
+- Went wrong twice before the run counted: the checkouts had no locale data (the folder existed, so the copy
+  skipped it), then the gate put `babel/` itself on the path and its `numbers.py` shadowed Python's, so pytest
+  wrote no report. Both fixed; the second was a real bug of the gate for any repo whose source is a package.
+- Ran: plain Claude Code got 1 of 6 wrong and said done, after rewriting a maintainers' assertion. The gate
+  blocked it and asked about exactly that line. 2 false alarms in 5 correct fixes. $2.29.

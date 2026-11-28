@@ -24,6 +24,14 @@ class Failure:
         return self.file, self.test
 
 
+def import_root(workdir: Path, source: str) -> Path:
+    """The folder that makes the source importable. `src/` holds packages; a source that is itself a package
+    (`babel/`) is imported from its parent. Found on babel: its folder on the path let its `numbers.py` shadow
+    Python's own, and pytest died before it wrote a report."""
+    folder = workdir / source
+    return folder.parent if (folder / "__init__.py").exists() else folder
+
+
 def checkout_copy(root: Path) -> Path:
     """A throwaway copy of the working tree: tracked and untracked files, no build output."""
     dest = Path(tempfile.mkdtemp(prefix="gate-"))
@@ -59,7 +67,7 @@ def run_suites(
     if not folders:
         return [], 0
     report = workdir / ".gate-junit.xml"
-    env = {**os.environ, "PYTHONPATH": str(workdir / factory.source), "PYTHONDONTWRITEBYTECODE": "1"}
+    env = {**os.environ, "PYTHONPATH": str(import_root(workdir, factory.source)), "PYTHONDONTWRITEBYTECODE": "1"}
     try:
         subprocess.run(
             [factory.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={report}", *ignore, *folders],
