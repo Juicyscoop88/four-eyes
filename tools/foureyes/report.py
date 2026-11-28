@@ -37,7 +37,7 @@ def report(factory: Factory, res: Result, head: str) -> str:
     if res.open:
         out.append("### The tester asked\n")
         out.append("Where the issue is silent the tester guessed, and the code chose otherwise. Neither blocks; "
-                   "say which is right, for example `/decide Q1 code`.\n")
+                   "say which is right in one sentence in the description (on the autopilot's pull requests: `/decide Q1 code`).\n")
         for i, f in enumerate(res.open, 1):
             out.append(f"- **Q{i}** `{f.test}`: {f.message}")
         out.append("")
@@ -46,7 +46,7 @@ def report(factory: Factory, res: Result, head: str) -> str:
 
     if res.assumptions:
         out.append(f"<details><summary>The plan made {len(res.assumptions)} assumptions where the issue was silent. "
-                   "Change any with <code>/decide A3 what it should be</code></summary>\n")
+                   "Change any with one sentence in the description (on the autopilot's: <code>/decide A3 ...</code>)</summary>\n")
         out += [f"- **A{i}** {a}" for i, a in enumerate(res.assumptions, 1)]
         out.append("\n</details>\n")
 

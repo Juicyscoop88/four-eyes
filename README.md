@@ -5,23 +5,23 @@ Everything here runs on public or made-up data.*
 
 > **People write issues. The factory does the rest, and nobody, human or agent, checks their own work.**
 
-Try it: [docs/try-it.md](docs/try-it.md) · Design: [docs/design.md](docs/design.md) · Eval: [docs/eval.md](docs/eval.md) · Build log: [docs/build-log.md](docs/build-log.md)
+Try it: [docs/try-it.md](docs/try-it.md) · Design: [docs/design.md](docs/design.md) · Eval: [docs/eval.md](docs/eval.md) · Bench: [docs/bench.md](docs/bench.md) · Build log: [docs/build-log.md](docs/build-log.md)
 
 ## Three parts, each once
 
 | Part | What | Where it runs |
 |---|---|---|
 | **The rule** | `foureyes check`: all suites, a failing protected test named in words, faults injected into the changed lines and counted per suite (the author's own tests are measured, never counted), the reviewer's decision cards. Deterministic: the verdict never waits on a model. | CI, on every pull request |
-| **The path** | `foureyes autopilot`: issue → plan → blind tests → code → gate → its own gaps closed → pull request with decision cards. `foureyes decide`: an answer becomes a blind test first, then code. Every step is a commit by its role. | CI (issue label, `/decide` comment) or a laptop (`/ship`) |
-| **The guide** | Plugin `four-eyes`, arrives with the repo: hooks (no edits to owned files, no secrets, not done while a protected test fails), `/ship`, and the factory's MCP: `rules_for(path)` (owners, tier, invariants, standards) and `why(path, line)` (issue, who asked, decisions, the tests that pin the line, approval). | Claude Code |
+| **The path** | `foureyes autopilot`: issue → plan → blind tests → code → gate → its own gaps closed → pull request with questions for a person. Every step is a commit by its role. | CI (issue label) or a laptop (`/ship`) |
+| **The guide** | Plugin `four-eyes`, arrives with the repo: hooks (no edits to owned files, no secrets, not done while a protected test fails), `/setup`, `/ship`, and the factory's MCP: `rules_for(path)` (owners, tier, protected tests, standards) and `why(path, line)` (issue, who asked, decisions, the tests that pin the line, approval). | Claude Code |
 
 The roles, and what each may see:
 
 | Role | Model | Sees | Never sees |
 |---|---|---|---|
 | author | Sonnet | the repo, under the hooks; `rules_for` | owned files as writable |
-| tester | Opus (any model: isolation does the work, see the eval) | task, protected tests, signatures | the implementation, the author's tests and chat |
-| reviewer | Sonnet | task, diff, protected tests, the gate's numbers; makes the decision cards (general bug review is Anthropic's `code-review`) | the author's conversation |
+| tester | Opus (any model: isolation does the work, see the eval) | spec, protected tests, signatures | the implementation, the author's tests and chat |
+| reviewer | Sonnet | spec, diff, protected tests, the gate's numbers; asks the person's questions (general bug review is Anthropic's `code-review`) | the author's conversation |
 
 The tester is not a Claude Code subagent: a subagent shares the author's workspace. It runs in a copy of the
 repo where every function body is `raise NotImplementedError`.
@@ -30,11 +30,17 @@ repo where every function body is `raise NotImplementedError`.
 
 | Workflow | When | What |
 |---|---|---|
-| `gate` | every pull request | the gate with the reviewer and gitleaks; the report and its cards as a comment by the CI bot. Bugs and CLAUDE.md: Anthropic's `code-review` plugin, inline comments (not rebuilt) |
+| `gate` | every pull request, and again when its description changes | the gate with the reviewer and gitleaks; the report and its questions as a comment by the CI bot. Bugs and CLAUDE.md: Anthropic's `code-review` plugin, inline comments (not rebuilt) |
 | `autopilot` | an issue is labeled `autopilot` | the whole path, then a pull request |
-| `decide` | someone with write access comments `/decide 1 reject` | the answer becomes a test, then code, then the gate again |
+| `calibrate` | weekly | an adversary plants bugs in open factory pull requests; what the blind tests catch says how far they can be trusted |
+| `decide` | on the autopilot's own pull requests, `/decide 1 reject` | the answer becomes a test, then code (no person writes code there) |
 
-Real runs: issue #2 → PR #3, issue #4 → PR #5 (3.5 to 3.7 min, about $0.55 each); `/decide 2 distinct` on PR #1.
+**A decision is a sentence in the spec.** The gate's questions are answered in one sentence in the pull
+request description (in Claude Code: just say it). The gate runs again and the tester checks the answer.
+
+Real runs: issue #2 → PR #3, issue #4 → PR #5 (3.5 to 3.7 min, about $0.55 each). On other repos:
+[payout-recon#1](https://github.com/Juicyscoop88/payout-recon/pull/1) (an analyst's tool),
+[market-calendars-test#2](https://github.com/Juicyscoop88/market-calendars-test/pull/2) (an agent's pull request).
 The gate is a command, so any CI runs it. Secret: `ANTHROPIC_API_KEY`, spend-limited (OIDC to a cloud is the
 production design: no long-lived key).
 
@@ -56,5 +62,8 @@ uv run foureyes eval amend-quantity duplicate-fills average-price   # plant bugs
 - Mutation scores saturate; planted bugs, not mutation, tell a good tester from a weak one.
 - The reviewer misses things. It narrows a person's attention; approval stays human.
 - Not built: OIDC, the paved road for non-engineers, a hosted MCP across repos.
+- **This repo had one person.** The gate asks for an approver who is not the author, and nobody else was here, so
+  its pull requests show the gate red ("owner approval required") and were merged by their author. That is the
+  gate working; a team turns on branch protection and the second person exists.
 
 Data is synthetic. Built mainly by directing Claude Code.
