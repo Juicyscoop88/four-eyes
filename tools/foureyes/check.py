@@ -13,7 +13,7 @@ import shutil
 from pathlib import Path
 from dataclasses import dataclass, field
 
-from foureyes import agents, mutation
+from foureyes import agents, mutation, sast
 from foureyes.blind import KEY, independent
 from foureyes.config import Factory
 from foureyes.diff import changed_files, changed_lines, diff_text, git
@@ -44,6 +44,7 @@ class Result:
     blind_sources: dict[str, str] = field(default_factory=dict)  # a failing blind test the gate wrote -> its code
     unattested: list[str] = field(default_factory=list)  # tests in the tester's folder its tester did not write
     attested: bool = False  # the gate had the key to tell who wrote the tester's tests
+    security: list = field(default_factory=list)  # sast.Finding: Semgrep on the changed lines, pip-audit
     blind_written: list[str] = field(default_factory=list)  # blind tests the gate's tester wrote for a hand-made change
     preexisting: list[Failure] = field(default_factory=list)  # red on the base already: not this change's, never a block
 
@@ -162,6 +163,12 @@ def check(
                 )
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+    if factory.sast:
+        log("gate: security checks (Semgrep, pip-audit) on the change")
+        res.security = sast.check(factory, base, files)
+        if res.security and tier.name == factory.tiers[0].name:  # the strictest tier: a finding blocks
+            res.blocks += [f"security at `{f.where}`: {f.rule}" for f in res.security]
 
     if with_agents:
         log("gate: the reviewer reads the diff")

@@ -56,6 +56,7 @@ class Factory:
     source: str = "src"                 # the code the factory protects (stubbed for the tester, mutated by the gate)
     test_command: str = "uv run pytest" # what the author runs
     python: str = ""                    # the interpreter for the suites (see `project_python`)
+    sast: bool = False                  # Semgrep and pip-audit on the change (sast.py)
     sandbox: bool = False               # run the change's code in a cage: no network, no home folder (sandbox.py)
 
     def is_source(self, path: str) -> bool:
@@ -108,6 +109,7 @@ def load(root: Path) -> Factory:
         source=raw.get("source", "src"),
         test_command=raw.get("test_command", "uv run pytest"),
         python=str((root / raw["python"]).absolute()) if raw.get("python") else project_python(root),
+        sast=bool(raw.get("sast", False)),
         sandbox=bool(raw.get("sandbox", False)),
         **agents(raw),
     )

@@ -108,6 +108,11 @@ def report(factory: Factory, res: Result, head: str) -> str:
             "Only an owner can accept it.\n"
         )
 
+    if res.security:
+        out.append("### Security (Semgrep, pip-audit)\n")
+        out += [f"- `{f.where}` **{f.rule}**: {f.message}" for f in res.security]
+        out.append("")
+
     if res.review and res.review.findings:
         out.append("### Reviewer findings\n")
         out += [f"- **{f.get('severity', 'warn')}** `{f.get('where', '')}`: {f.get('what', '')}" for f in res.review.findings]

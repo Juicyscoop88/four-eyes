@@ -30,6 +30,8 @@ suites:
   tester: tests/blind         # written by the tester, who never saw the code
   protected: tests/invariants   # owned by people: no agent changes them, a failing one blocks
 
+# Semgrep (pinned rules) and pip-audit on the change; a finding blocks on the strictest tier (sast.py).
+sast: true
 # The change's code (its tests, every injected fault) runs in a cage: no network, no home folder (sandbox.py).
 sandbox: true
 

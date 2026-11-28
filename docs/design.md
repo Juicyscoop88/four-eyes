@@ -207,6 +207,12 @@ What we learned, and changed:
 
 ### Security
 
+- **Did an agent add a vulnerability?** With `sast: true` the gate runs Semgrep with the official semgrep-rules
+  for Python, pinned to one commit, on the changed lines only, and pip-audit on a dependency the change adds or
+  moves. Deterministic: the same code gives the same findings, which a model's review cannot promise. Only rules
+  Semgrep marks ERROR count (shell injection, unsafe deserialization, disabled certificate checks, raw SQL); on
+  the strictest tier a finding blocks, elsewhere it is a question. Tried on a planted `shell=True` with user
+  input: blocked, at the exact line.
 - **The change's code runs in a cage.** The gate runs code nobody has reviewed yet: the change's tests and every
   injected fault. With `sandbox: true` in `factory.yaml` it runs under Anthropic's Sandbox Runtime (`srt`, the
   same one Claude Code uses: Seatbelt on macOS, bubblewrap on Linux): no network, no reads of the home folder,
@@ -224,9 +230,7 @@ What we learned, and changed:
   shell runs only the test command; no role gets an MCP server `factory.yaml` does not name; each workflow has
   the narrowest GitHub permissions; the key is spend-limited. What an injection could still do is write bad
   code into a pull request, and that is exactly what the blind tests, the gate and a person's approval are
-  for. *Designed, not built:* the key replaced by OIDC, and a SAST step (Semgrep or GitLab SAST, both
-  existing) for the security lead's question "did an agent add a vulnerability?". Today that question has
-  only gitleaks and the general `code-review`.
+  for. *Designed, not built:* the key replaced by OIDC.
 
 ### Authorship, approval, audit
 
