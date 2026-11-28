@@ -9,6 +9,7 @@
 
 import re
 import shutil
+from pathlib import Path
 from dataclasses import dataclass, field
 
 from foureyes import agents, mutation
@@ -38,6 +39,7 @@ class Result:
     proposal: dict | None = None  # an extension of the owned invariant tests, for their owners
     assumptions: list[str] = field(default_factory=list)  # what the plan assumed where the issue was silent
     open: list[Failure] = field(default_factory=list)  # the tester's open questions (test_open_*) the code answers otherwise
+    blind_sources: dict[str, str] = field(default_factory=dict)  # a failing blind test the gate wrote -> its code
     blind_written: list[str] = field(default_factory=list)  # blind tests the gate's tester wrote for a hand-made change
     preexisting: list[Failure] = field(default_factory=list)  # red on the base already: not this change's, never a block
 
@@ -114,6 +116,10 @@ def check(
                 res.blocks.append(f"the tester wrote no tests. It said: {first_sentence(run.result) or '(nothing)'}")
         log("gate: running the suites")
         res.failures, res.tests_run = run_suites(factory, work)
+        if res.blind_written:
+            # They exist only in the gate's copy: a person judging a failing one must see what it expected.
+            res.blind_sources = {f.test: src for f in res.failures
+                                 if f.suite == "tester" and (src := test_source(work / f.file, f.test))}
         # The tester's own guesses where the task is silent are questions for a person, never a block.
         res.open = [f for f in res.failures if f.suite == "tester" and is_open(f.test)]
         res.failures = [f for f in res.failures if f not in res.open]
@@ -212,6 +218,20 @@ def assumptions_of(task: str) -> list[str]:
         elif items and line.strip():
             items[-1] += " " + line.strip()
     return items
+
+
+def test_source(path: Path, test: str) -> str:
+    """The code of one test function in a file, or "" when it is not there."""
+    import ast
+
+    if not path.is_file():
+        return ""
+    text = path.read_text()
+    name = test.split("::")[-1].split("[")[0]
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
+            return ast.get_source_segment(text, node) or ""
+    return ""
 
 
 def first_sentence(text: str) -> str:

@@ -59,6 +59,8 @@ def report(factory: Factory, res: Result, head: str) -> str:
         inv = rule_of(factory, f)
         label = f"**{inv.id}** {inv.statement} *Why it matters:* {inv.why}" if inv else f"`{f.test}`"
         out.append(f"- {f.suite}: {label}\n  `{f.message}`")
+        if src := res.blind_sources.get(f.test):
+            out.append(f"  <details><summary>What the tester expected</summary>\n\n```python\n{src}\n```\n  </details>")
     if res.failures:
         out.append("")
     if res.preexisting:

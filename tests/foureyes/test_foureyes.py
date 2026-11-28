@@ -320,6 +320,30 @@ def test_a_hand_made_change_gets_blind_tests_from_the_gate(tmp_path, monkeypatch
     assert not (root / "tests/blind").exists()  # the branch is unchanged
 
 
+def test_a_failing_blind_test_the_gate_wrote_is_shown_in_the_report(tmp_path, monkeypatch):
+    # Petra's pull request: two of the gate's blind tests failed, and nobody could see what they expected.
+    from foureyes import agents
+    from foureyes.check import check
+    from foureyes.report import report
+
+    def tester(factory, task, name, gaps=(), model=None, dest_root=None, fresh=False):
+        (dest_root / "tests/blind").mkdir(parents=True, exist_ok=True)
+        (dest_root / "tests/blind/test_this_change.py").write_text(
+            "from calc import triple\n\n\ndef test_triple():\n    assert triple(2) == 7\n")
+        return agents.AgentRun("tester", "haiku", "", 0.01, 1), ["tests/blind/test_this_change.py"]
+
+    def reviewer(factory, task, diff, facts):
+        return agents.Review(agents.AgentRun("reviewer", "haiku", "", 0.01, 1), [], [], "")
+
+    monkeypatch.setattr(agents, "write_blind_tests", tester)
+    monkeypatch.setattr(agents, "review", reviewer)
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    (root / "src/calc.py").write_text("def double(x):\n    return x * 2\n\n\ndef triple(x):\n    return x * 3\n")
+    factory = load(root)
+    res = check(factory, "main", "Add triple.", True, log=lambda m: None)
+    assert "assert triple(2) == 7" in report(factory, res, "HEAD")
+
+
 def test_a_tester_that_writes_nothing_says_why_in_the_report(tmp_path, monkeypatch):
     # Petra's pull request: the tester left after 14 seconds without a test, and the gate only said "0 of 28".
     from foureyes import agents
