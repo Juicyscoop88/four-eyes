@@ -25,6 +25,11 @@ def apply_fill(order: Order, qty: Decimal, price: Decimal) -> Order:
     return order
 
 
+def check_min_fill(order: Order, qty: Decimal) -> None:
+    """Raise OrderRejected if qty is below the order's minimum fill size and is not exactly the remaining quantity."""
+    raise NotImplementedError
+
+
 def cancel(order: Order) -> Order:
     if order.status in TERMINAL:
         raise OrderRejected(f"order {order.id} is {order.status.value}")
