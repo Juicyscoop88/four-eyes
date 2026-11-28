@@ -128,3 +128,10 @@ Only the factory's tester counts as the tester: its tests carry a signature made
 (`FOUREYES_KEY`; the workflows pass the CI's API key). An unsigned or changed test in the tester's folder counts
 as the author's. The pull request's tests run without the factory's secrets in their environment. Prompts go to
 `claude` through stdin (a large diff overflowed the argument list). Pins to `@v0.3.21`.
+
+## From v0.3.21 to v0.3.22
+
+`sandbox: true` in factory.yaml runs the change's code (its tests, every injected fault) in Anthropic's Sandbox
+Runtime: no network, no home folder, no secrets. The workflows install it when a repo asks for it and run on
+Ubuntu 24.04 (26.04 refuses its nested user namespace). `sast: true` runs Semgrep with pinned rules on the changed
+lines and pip-audit on new dependencies; a finding blocks on the strictest tier. Pins to `@v0.3.22`.
