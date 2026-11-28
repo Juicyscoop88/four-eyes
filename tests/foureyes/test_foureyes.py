@@ -611,3 +611,25 @@ def test_the_pull_requests_code_runs_without_the_factorys_secrets(tmp_path, monk
     })
     failures, total = run_suites(load(root), root)
     assert total == 1 and not failures
+
+
+def test_a_shell_injection_on_a_changed_line_blocks_on_the_strictest_tier(tmp_path):
+    # The security lead: "how do I know it didn't add a vulnerability?" Semgrep, pinned rules, changed lines only.
+    import shutil
+    import subprocess
+
+    import pytest
+
+    from foureyes.check import check
+
+    if not shutil.which("uvx"):
+        pytest.skip("uvx is not installed here")
+    old = "import subprocess\n\n\ndef ls(path):\n    return subprocess.run(['ls', path])\n"
+    root = small_repo(tmp_path, {"src/files.py": old})
+    (root / "factory.yaml").write_text((root / "factory.yaml").read_text() + "sast: true\n")
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "sast on"], cwd=root, check=True)
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    (root / "src/files.py").write_text(old + "\n\ndef grep(word):\n    return subprocess.call('grep ' + word, shell=True)\n")
+    res = check(load(root), "main", None, False, log=lambda m: None)
+    assert [f.where for f in res.security] and all(f.where.startswith("src/files.py:9") for f in res.security)
+    assert any(b.startswith("security at `src/files.py:9`") for b in res.blocks)

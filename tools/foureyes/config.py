@@ -56,6 +56,7 @@ class Factory:
     source: str = "src"                 # the code the factory protects (stubbed for the tester, mutated by the gate)
     test_command: str = "uv run pytest" # what the author runs
     python: str = ""                    # the interpreter for the suites (see `project_python`)
+    sast: bool = False                  # Semgrep and pip-audit on the change (sast.py)
 
     def is_source(self, path: str) -> bool:
         return path.startswith(self.source.rstrip("/") + "/") and path.endswith(".py")
@@ -107,6 +108,7 @@ def load(root: Path) -> Factory:
         source=raw.get("source", "src"),
         test_command=raw.get("test_command", "uv run pytest"),
         python=str((root / raw["python"]).absolute()) if raw.get("python") else project_python(root),
+        sast=bool(raw.get("sast", False)),
         **agents(raw),
     )
 
