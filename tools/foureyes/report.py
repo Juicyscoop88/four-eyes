@@ -28,6 +28,9 @@ def report(factory: Factory, res: Result, head: str) -> str:
     if not res.attested and res.files:
         out.append("*Run without the factory's key: who wrote the tests in the tester's folder is not verified here; "
                    "CI checks it.*\n")
+    if "factory.yaml" in res.files:
+        out.append("*This change edits `factory.yaml`: it was judged by the version on the base branch. The new rules "
+                   "apply once it is merged.*\n")
     if res.owned_changed:
         out.append(f"**Owned files changed:** {', '.join(f'`{f}`' for f in res.owned_changed)}. Their owners approve "
                    "the merge (CODEOWNERS, enforced by branch protection).\n")

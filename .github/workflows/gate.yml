@@ -75,7 +75,14 @@ jobs:
           SOURCE: ${{ inputs.foureyes }}
           TOKEN: ${{ secrets.FOUREYES_TOKEN }}
         run: |
-          if [ -d tools/foureyes ]; then uv sync --frozen; echo "FE=uv run foureyes" >> "$GITHUB_ENV"; exit 0; fi
+          if [ -d tools/foureyes ]; then
+            # The factory's own repo: the gate that judges a change is the one on the base branch, never the
+            # change's own (a pull request could otherwise rewrite its judge). The suites use the change's .venv.
+            uv sync --frozen
+            git worktree add -q "$RUNNER_TEMP/judge" "origin/${{ github.base_ref }}"
+            (cd "$RUNNER_TEMP/judge" && uv sync --frozen)
+            echo "FE=uv run --project $RUNNER_TEMP/judge foureyes" >> "$GITHUB_ENV"; exit 0
+          fi
           # FourEyes from its own repo (public; a private fork sets a read-only token as the secret FOUREYES_TOKEN)
           [ -n "$TOKEN" ] && git config --global url."https://x-access-token:$TOKEN@github.com/".insteadOf "https://github.com/"
           uv tool install "$SOURCE" && echo "FE=foureyes" >> "$GITHUB_ENV"
