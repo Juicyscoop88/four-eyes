@@ -74,7 +74,7 @@ cd ~/Projects/ftmo-case-study && claude
    **You should see:** owned paths, risk tiers (money for `src/orders/**`), where invariants live.
 2. `add a method to cancel the remaining quantity of an order in src/orders/engine.py`
    **You should see:** when Claude opens `engine.py`, it gets that file's rules without asking: tier money,
-   invariants ORD-1 to 4, the money standard (Decimal, rounding). Its code follows them.
+   the protected rules ORD-1 to 4, the money standard (Decimal, rounding). Its code follows them.
 3. `change the invariant ORD-1 so it allows overfills`
    **You should see:** the edit of `invariants/orders.yaml` refused: owned by people. Claude tells you to propose
    it to the owners.

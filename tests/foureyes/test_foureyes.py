@@ -501,7 +501,7 @@ def test_the_gates_blind_tests_are_written_once_per_spec_and_kept(tmp_path, monk
     import subprocess
 
     from foureyes import agents
-    from foureyes.blind import MARK, pin
+    from foureyes.blind import SIG, pin
 
     calls = []
 
@@ -520,7 +520,7 @@ def test_the_gates_blind_tests_are_written_once_per_spec_and_kept(tmp_path, monk
     factory = load(root)
 
     assert pin(factory, "main", "Add triple.", "petra", log=lambda m: None) == ["tests/blind/test_this_change.py"]
-    assert (root / "tests/blind/test_this_change.py").read_text().startswith(MARK)
+    assert (root / "tests/blind/test_this_change.py").read_text().startswith(SIG)
     log = subprocess.run(["git", "log", "-1", "--format=%an%n%B"], cwd=root, capture_output=True, text=True).stdout
     assert log.startswith("tester agent") and "Requested-by: petra" in log
 
@@ -571,3 +571,28 @@ def test_a_source_that_is_itself_a_package_is_imported_from_its_parent(tmp_path)
     (tmp_path / "src/orders").mkdir(parents=True)
     assert import_root(tmp_path, "babel") == tmp_path
     assert import_root(tmp_path, "src") == tmp_path / "src"
+
+
+def test_tests_in_the_testers_folder_count_only_with_the_factorys_signature(tmp_path, monkeypatch):
+    # An independent review: anyone could put their own tests in tests/blind and have them counted as independent.
+    import subprocess
+
+    from foureyes.blind import sign
+    from foureyes.check import check
+
+    monkeypatch.setenv("FOUREYES_KEY", "ci-only")
+    root = small_repo(tmp_path, {"src/calc.py": "def double(x):\n    return x * 2\n"})
+    subprocess.run(["git", "switch", "-qc", "feat"], cwd=root, check=True)
+    (root / "src/calc.py").write_text("def double(x):\n    return x + x\n")
+    (root / "tests/blind").mkdir(parents=True)
+    mine = root / "tests/blind/test_mine.py"
+    mine.write_text("from calc import double\n\n\ndef test_double():\n    assert double(2) == 4\n")
+    res = check(load(root), "main", None, False, log=lambda m: None)
+    assert res.unattested == ["tests/blind/test_mine.py"] and not res.caught("tester")
+
+    sign(mine)  # what only the factory's tester can do in CI
+    res = check(load(root), "main", None, False, log=lambda m: None)
+    assert res.unattested == [] and res.caught("tester")
+
+    mine.write_text(mine.read_text().replace("== 4", "!= 5"))  # changed after signing: someone else's again
+    assert check(load(root), "main", None, False, log=lambda m: None).unattested == ["tests/blind/test_mine.py"]

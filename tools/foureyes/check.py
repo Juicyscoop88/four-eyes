@@ -7,12 +7,14 @@
 4. The reviewer, who never saw the author's conversation, writes a review map: where a person must look.
 """
 
+import os
 import re
 import shutil
 from pathlib import Path
 from dataclasses import dataclass, field
 
 from foureyes import agents, mutation
+from foureyes.blind import KEY, independent
 from foureyes.config import Factory
 from foureyes.diff import changed_files, changed_lines, diff_text, git
 from foureyes.tests import Failure, base_copy, checkout_copy, run_suites
@@ -40,6 +42,8 @@ class Result:
     assumptions: list[str] = field(default_factory=list)  # what the plan assumed where the issue was silent
     open: list[Failure] = field(default_factory=list)  # the tester's open questions (test_open_*) the code answers otherwise
     blind_sources: dict[str, str] = field(default_factory=dict)  # a failing blind test the gate wrote -> its code
+    unattested: list[str] = field(default_factory=list)  # tests in the tester's folder its tester did not write
+    attested: bool = False  # the gate had the key to tell who wrote the tester's tests
     blind_written: list[str] = field(default_factory=list)  # blind tests the gate's tester wrote for a hand-made change
     preexisting: list[Failure] = field(default_factory=list)  # red on the base already: not this change's, never a block
 
@@ -104,7 +108,17 @@ def check(
     }
     work = checkout_copy(factory.root)
     try:
-        if with_agents and task and targets and not any(factory.suite_of(f) == "tester" for f in files):
+        # A test in the tester's folder that the factory's tester did not write (no valid signature) is the
+        # author's: measured, never counted. Without the key (a laptop) nobody can tell, and the report says so.
+        theirs = independent(factory, work, files)
+        res.unattested = [f for f in files if factory.suite_of(f) == "tester" and (work / f).is_file()
+                          and f not in theirs]
+        for f in res.unattested:
+            dest = work / factory.suites["author"] / f"unattested_{Path(f).name}"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            (work / f).rename(dest)
+        res.attested = os.environ.get(KEY) is not None
+        if with_agents and task and targets and not theirs:
             # Written by hand or by someone's own agent: nobody independent tested it yet. The tester writes blind
             # tests from the pull request's description into the gate's copy; the branch stays as it is.
             log("gate: no blind tests in this change, the tester writes them without seeing the code")

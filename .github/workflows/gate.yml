@@ -86,6 +86,7 @@ jobs:
       - name: gate
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FOUREYES_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # signs the tester's tests; a dedicated secret in production
           FACTORY_TASK: ${{ github.event.pull_request.body }}
           FACTORY_REQUESTED_BY: ${{ github.event.pull_request.user.login }}
         # Without the key the reviewer does not run, and the report says so.

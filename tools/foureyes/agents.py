@@ -51,7 +51,7 @@ def claude(
     model = model or factory.models.get(role, factory.models["reviewer"])
     servers = factory.mcp.get(role, ())
     cmd = [
-        "claude", "-p", prompt,
+        "claude", "-p",  # the prompt goes through stdin: as an argument, a large diff overflowed the argument list
         "--append-system-prompt", role_prompt(role),
         "--model", model,
         "--tools", tools,
@@ -70,7 +70,7 @@ def claude(
     if not hooks and os.environ.get("ANTHROPIC_API_KEY"):
         cmd.append("--bare")  # CI checkers: no hooks, no plugins, no keychain; only the API key
     started = time.monotonic()
-    out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    out = subprocess.run(cmd, cwd=cwd, input=prompt, capture_output=True, text=True, timeout=timeout)
     if out.returncode != 0:
         raise RuntimeError(f"{role} agent failed: {out.stderr.strip() or out.stdout.strip()}")
     data = json.loads(out.stdout)
