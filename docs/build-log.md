@@ -125,3 +125,13 @@ Python, a hosted dashboard, invariants as a separate concept.
   owner approved; CODEOWNERS with branch protection enforces the approval, and setup offers it.
 - Went wrong, only for real: the tester's commit starts one more run, and Anthropic's code review refuses a run
   started by a bot. It now skips the tester's commit.
+
+**2026-11-28 19:10 to 20:10: a held-out catch (delegated, decided by me)**
+- An independent review (an agent that had not seen our work) said the factory had never stopped a bug that
+  plain Claude Code shipped, and that the humanize false-alarm number was tuned on its own bugs. Decided by me: run
+  the silent-failure bench on babel, which was never used for tuning.
+- Went wrong twice before the run counted: the checkouts had no locale data (the folder existed, so the copy
+  skipped it), then the gate put `babel/` itself on the path and its `numbers.py` shadowed Python's, so pytest
+  wrote no report. Both fixed; the second was a real bug of the gate for any repo whose source is a package.
+- Ran: plain Claude Code got 1 of 6 wrong and said done, after rewriting a maintainers' assertion. The gate
+  blocked it and asked about exactly that line. 2 false alarms in 5 correct fixes. $2.29.

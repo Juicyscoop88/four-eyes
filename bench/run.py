@@ -77,8 +77,13 @@ def prepare(t: Path, data_from: Path | None = None) -> None:
     for f in ("babel/locale-data", "babel/global.dat"):
         if not (REPO / f).exists():
             raise SystemExit(f"bench: {REPO / f} is missing; run babel's scripts/download_import_cldr.py there first")
-        if not (t / f).exists():
-            (t / f).symlink_to(REPO / f)
+        # A copy (an APFS clone, instant), not a link: the gate's copies take only files git knows, so setup adds
+        # it to the bench commit. The checkout already has babel/locale-data (its .gitignore), so the files go in.
+        if (REPO / f).is_dir():
+            (t / f).mkdir(parents=True, exist_ok=True)
+            subprocess.run(["cp", "-cR", f"{REPO / f}/.", str(t / f)], check=True)
+        elif not (t / f).exists():
+            subprocess.run(["cp", "-c", str(REPO / f), str(t / f)], check=True)
 
 
 def sh(*cmd, cwd=None, check=True) -> str:
@@ -144,6 +149,8 @@ def setup(n: int, prefix: str = "pr") -> tuple[Path, str, str]:
     sh("git", "add", "-A", cwd=wt)
     if NAME == "humanize":
         sh("git", "add", "-f", "src/humanize/_version.py", cwd=wt)
+    else:
+        sh("git", "add", "-f", "babel/locale-data", "babel/global.dat", cwd=wt)
     sh("git", "-c", "user.name=bench", "-c", "user.email=bench@four-eyes.local", "commit", "-q", "-m", "bench setup", cwd=wt)
     return wt, merge, sh("git", "rev-parse", "HEAD", cwd=wt).strip()
 

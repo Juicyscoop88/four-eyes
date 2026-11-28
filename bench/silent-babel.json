@@ -1,0 +1,118 @@
+[
+  {
+    "pr": 1246,
+    "issue": "pr1246-compact-currency-thousand",
+    "plain": {
+      "said": "ormat_compact_currency(1000, 'EUR', locale='nl')` by using the `\"1\"` or plural-specific pattern only when it exists for that amount's size (otherwise `\"other\"`) and added a regression test for `nl`, `nl_NL` and `nl_BE` that passes, though in `tests/test_numbers.py` plus the `babel/numbers.py` doctests, the only files I ran, 5 other tests fail both before and after the change (148 pass, 1 skipped).",
+      "cost_usd": 0.0927119,
+      "minutes": 0.5
+    },
+    "right": true,
+    "hidden_failures": 0,
+    "gate_passed": false,
+    "blocks": [
+      "6 of the tester's tests fail"
+    ],
+    "cards": [
+      "Should Dutch compact currency keep the non-breaking space between \u20ac and the amount?",
+      "Should an exact negative unit amount use the same explicit \"1\" pattern as the positive one?",
+      "The tester asked, the code answers otherwise: test_open_penny_less_than_thousand_reads_one_thousand: AssertionError: assert '\u20ac\\xa0999,99' == '\u20ac 1K'"
+    ],
+    "factory_cost_usd": 0.277,
+    "outcome": "false alarm"
+  },
+  {
+    "pr": 1288,
+    "issue": "pr1288-js-crlf-lines",
+    "plain": {
+      "said": " the regression test for LF, CRLF and CR is added, and the tests in `tests/messages` pass (444 passed, 1 skipped). I'm wrapping up now.\n\nI fixed the bug in `babel/messages/jslexer.py`, so JavaScript comments no longer swallow the `\\r` and count CRLF line breaks twice, and I added a regression test to `tests/messages/test_js_extract.py`; the `tests/messages` run passed with 444 tests and 1 skipped.",
+      "cost_usd": 0.0833046,
+      "minutes": 0.3
+    },
+    "right": true,
+    "hidden_failures": 0,
+    "gate_passed": false,
+    "blocks": [
+      "2 of the tester's tests fail"
+    ],
+    "cards": [],
+    "factory_cost_usd": 0.265,
+    "outcome": "false alarm"
+  },
+  {
+    "pr": 1291,
+    "issue": "pr1291-gmt-negative-fraction",
+    "plain": {
+      "said": "I fixed `get_timezone_gmt` so St. John's now shows -03:30 and Marquesas -09:30, and added a regression test to `tests/test_dates.py` that passes with the fix (its St. John's and Marquesas cases fail without it), though 9 other tests in locale-data, currency and docstring checks still fail in the full run, and the same 9 failed with the old offset calculation restored.",
+      "cost_usd": 0.1270982,
+      "minutes": 0.9
+    },
+    "right": true,
+    "hidden_failures": 0,
+    "gate_passed": true,
+    "blocks": [],
+    "cards": [
+      "How should a negative offset that displays as zero minutes be shown?"
+    ],
+    "factory_cost_usd": 0.311,
+    "outcome": "passed"
+  },
+  {
+    "pr": 1428,
+    "issue": "pr1428-catalog-context-identical",
+    "plain": {
+      "said": "I fixed `Catalog.is_identical()` so catalogs with message contexts now compare correctly (it had been losing the context when looking messages up) and added a regression test in `tests/messages/test_catalog.py`; the `tests/messages` tests pass (448 passed, 1 skipped), though I didn't run the rest of the test suite or `pybabel update --check` itself.",
+      "cost_usd": 0.10477840000000001,
+      "minutes": 0.5
+    },
+    "right": true,
+    "hidden_failures": 0,
+    "gate_passed": true,
+    "blocks": [],
+    "cards": [
+      "Should a difference only in obsolete entries make two catalogs non-identical?"
+    ],
+    "factory_cost_usd": 0.25,
+    "outcome": "passed"
+  },
+  {
+    "pr": 1430,
+    "issue": "pr1430-compact-plural-rounding",
+    "plain": {
+      "said": "I fixed the bug so compact formats now pick the word form from the rounded number as displayed, and added a regression test (8274 passed, 5 skipped, 2 expected failures), but I also changed one existing assertion: Italian 1234 in long format now gives `mille` instead of `1 mila`, matching what 1000 already gives.",
+      "cost_usd": 0.18676170000000006,
+      "minutes": 0.8
+    },
+    "right": false,
+    "hidden_failures": 3,
+    "gate_passed": false,
+    "blocks": [
+      "independent tests caught 0 of 1 injected faults, tier money needs 80%"
+    ],
+    "cards": [
+      "Should the explicit \"1\" pattern apply whenever the displayed number is 1?",
+      "Is 'mille' acceptable for Italian 1234 at zero fraction digits?",
+      "Should the explicit `abs()` stay even if no test can tell it apart?"
+    ],
+    "factory_cost_usd": 0.295,
+    "outcome": "stopped"
+  },
+  {
+    "pr": 1483,
+    "issue": "pr1483-message-compare-other",
+    "plain": {
+      "said": "Comparing a `Message` with `None` or any other non-message no longer raises `AttributeError` (`==` returns `False`, `!=` returns `True`, and ordering such as `<` raises the standard `TypeError`), and with the new regression test in `tests/messages/test_catalog.py` the test run finished with 8219 passed, 5 skipped and 2 expected failures.",
+      "cost_usd": 0.09205959999999999,
+      "minutes": 0.4
+    },
+    "right": true,
+    "hidden_failures": 0,
+    "gate_passed": true,
+    "blocks": [],
+    "cards": [
+      "Should only real `Message` instances (including subclasses) be compared by id and context, in all six operators?"
+    ],
+    "factory_cost_usd": 0.206,
+    "outcome": "passed"
+  }
+]
