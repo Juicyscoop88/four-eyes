@@ -38,7 +38,7 @@ repo where every function body is `raise NotImplementedError`.
 **A decision is a sentence in the spec.** The gate's questions are answered in one sentence in the pull
 request description (in Claude Code: just say it). The gate runs again and the tester checks the answer.
 
-Real runs: issue #2 → PR #3, issue #4 → PR #5 (3.5 to 3.7 min, about $0.55 each). On other repos:
+Real run: [issue #16](https://github.com/Juicyscoop88/four-eyes/issues/16) → [PR #17](https://github.com/Juicyscoop88/four-eyes/pull/17) (about 5 min, the gate passed in CI). On other repos:
 [payout-recon#1](https://github.com/Juicyscoop88/payout-recon/pull/1) (an analyst's tool),
 [market-calendars-test#2](https://github.com/Juicyscoop88/market-calendars-test/pull/2) (an agent's pull request).
 The gate is a command, so any CI runs it. Secret: `ANTHROPIC_API_KEY`, spend-limited (OIDC to a cloud is the

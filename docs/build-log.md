@@ -43,7 +43,7 @@ Python, a hosted dashboard, invariants as a separate concept.
 **15:00 to 15:10: on GitHub (about 1 h with the design rewrite, delegated)**
 - Decided by me: GitHub, not GitLab (the brief speaks of pull requests; GitLab came from one job post). A spend-limited key now, OIDC through a cloud (Bedrock here, Vertex at FTMO) as the design for no long-lived secret.
 - Delegated: `docs/design.md` rewritten around "people write issues" (2,450 to 1,760 words, every claim backed by a run or the eval); workflows `gate` (every pull request, gitleaks, the report as a comment by the CI bot), `autopilot` (an issue labeled `autopilot` becomes a pull request), `decide` (`/decide 1 reject` by someone with write access becomes a blind test, then code); CODEOWNERS on the owned paths; `gate decide`.
-- Ran: issue #2 (three sentences) became PR #3 in CI in 3.7 min for $0.55; `/decide 2 distinct` on PR #1 became a test and code in 2.6 min.
+- Ran (in the private development repo, before this one): issue #2 (three sentences) became PR #3 in CI in 3.7 min for $0.55; `/decide 2 distinct` on PR #1 became a test and code in 2.6 min.
 - Went wrong: the autopilot's author wrote its own entries into this build log (CLAUDE.md asks every session to); `docs/` is now the person's, the agent keeps `.factory/progress.md`. In CI there is no git user, so "who asked" failed until it came from the pull request. `/decide` first read the autopilot's cards, not the ones in the latest comment; the cards now travel in the comment. GitHub does not let Actions open pull requests by default (a repo setting); PR #3 was opened by hand.
 
 **15:30 to 16:00: FourEyes MCP, then lighter (about 30 min, delegated)**
@@ -105,3 +105,11 @@ Python, a hosted dashboard, invariants as a separate concept.
   injection through an issue, what limits it, SAST designed), cost and waiting per pull request, the honest
   reading of the silent-failure run (no wrong fix to catch, one false alarm in five), and the stacks after Python.
 - Written by hand: nothing.
+
+**2026-11-28 18:20 to 18:40: the evidence on GitHub (delegated, decided by me)**
+- Ran: the autopilot again in this public repo, issue #16 → PR #17, the gate green in CI. Two things broke only for
+  real: an old branch of the same name blocked the push, and the repo did not let Actions open pull requests (PR
+  #17 was opened by hand from the autopilot's branch).
+- Found on Petra's pull request and fixed in the factory: the gate's tester was told the code is in `src/` and in
+  CI wrote nothing (v0.3.17); the blind tests the gate writes were invisible to the person judging them (v0.3.18).
+  The rest was the spec: "dates, not instants" and four examples with exact numbers, each checked locally.
