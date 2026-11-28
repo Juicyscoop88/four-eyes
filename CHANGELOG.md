@@ -121,3 +121,10 @@ job needs `contents: write` (the template already grants it). Pins to `@v0.3.19`
 A source that is itself a package (`babel/`, not `src/`) is imported from its parent: before, its modules could
 shadow Python's own and pytest wrote no report. The reviewer reads the change without the factory's own records
 (`.factory/`, `gate-report.md`). Pins to `@v0.3.20`.
+
+## From v0.3.20 to v0.3.21
+
+Only the factory's tester counts as the tester: its tests carry a signature made with a key only CI holds
+(`FOUREYES_KEY`; the workflows pass the CI's API key). An unsigned or changed test in the tester's folder counts
+as the author's. The pull request's tests run without the factory's secrets in their environment. Prompts go to
+`claude` through stdin (a large diff overflowed the argument list). Pins to `@v0.3.21`.
