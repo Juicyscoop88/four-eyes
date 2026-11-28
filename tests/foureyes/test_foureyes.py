@@ -560,3 +560,14 @@ def test_the_reviewer_sees_the_change_not_the_factorys_records(tmp_path):
     (root / "gate-report.md").write_text("Blocked\n")
     text = diff_text(root, "main")
     assert "x + x" in text and "0 of 17" not in text and "Blocked" not in text
+
+
+def test_a_source_that_is_itself_a_package_is_imported_from_its_parent(tmp_path):
+    # babel: with babel/ itself on the path, its numbers.py shadowed Python's and pytest wrote no report.
+    from foureyes.tests import import_root
+
+    (tmp_path / "babel").mkdir()
+    (tmp_path / "babel/__init__.py").write_text("")
+    (tmp_path / "src/orders").mkdir(parents=True)
+    assert import_root(tmp_path, "babel") == tmp_path
+    assert import_root(tmp_path, "src") == tmp_path / "src"
