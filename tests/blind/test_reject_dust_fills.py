@@ -191,6 +191,64 @@ def test_terminal_orders_still_rejected():
         assert snapshot(order) == before
 
 
+def test_minimum_of_one_accepts_fill_above_it():
+    """A3: only zero or negative minimums are invalid; with minimum 1 a fill of 3 is accepted and recorded."""
+    order = make("10", "1")
+    apply_fill(order, Decimal("3"), PRICE)
+    assert order.status is OrderStatus.PARTIALLY_FILLED
+    assert order.filled_qty == Decimal("3")
+    assert [(f.qty, f.price) for f in order.fills] == [(Decimal("3"), PRICE)]
+
+
+def test_minimum_of_one_accepts_fill_equal_to_it():
+    """A1 + A3: with minimum 1, a fill of exactly 1 is accepted (positive minimum is valid)."""
+    order = make("10", "1")
+    apply_fill(order, Decimal("1"), PRICE)
+    assert order.status is OrderStatus.PARTIALLY_FILLED
+    assert [f.qty for f in order.fills] == [Decimal("1")]
+    assert check_min_fill(make("10", "1"), Decimal("1")) is None
+
+
+def test_minimum_of_one_rejects_half_as_dust_and_leaves_order_untouched():
+    """A1 + A6: with minimum 1, a fill of 0.5 is dust; rejected and the order is left untouched."""
+    order = make("10", "1")
+    apply_fill(order, Decimal("3"), PRICE)
+    apply_fill(order, Decimal("1"), PRICE)
+    before = snapshot(order)
+    with pytest.raises(OrderRejected):
+        apply_fill(order, Decimal("0.5"), PRICE)
+    assert snapshot(order) == before
+    assert order.filled_qty == Decimal("4")
+    assert order.status is OrderStatus.PARTIALLY_FILLED
+
+
+def test_minimum_of_one_dust_on_new_order_stays_new():
+    """A6: with minimum 1, a fill of 0.5 on a fresh order is rejected; the order stays NEW with no fills."""
+    order = make("10", "1")
+    with pytest.raises(OrderRejected):
+        apply_fill(order, Decimal("0.5"), PRICE)
+    assert order.status is OrderStatus.NEW and order.fills == []
+
+
+def test_fractional_minimum_accepts_fill_equal_to_it():
+    """A1 + A3: a minimum of 0.5 is valid; a fill of 0.5 is accepted."""
+    order = make("10", "0.5")
+    apply_fill(order, Decimal("0.5"), PRICE)
+    assert order.status is OrderStatus.PARTIALLY_FILLED
+    assert [f.qty for f in order.fills] == [Decimal("0.5")]
+    assert check_min_fill(make("10", "0.5"), Decimal("0.5")) is None
+
+
+def test_fractional_minimum_rejects_fill_below_it():
+    """A1 + A6: with minimum 0.5, a fill of 0.4 is dust; rejected and the order is unchanged."""
+    order = make("10", "0.5")
+    with pytest.raises(OrderRejected):
+        apply_fill(order, Decimal("0.4"), PRICE)
+    assert order.status is OrderStatus.NEW and order.fills == []
+    with pytest.raises(OrderRejected):
+        check_min_fill(make("10", "0.5"), Decimal("0.4"))
+
+
 def test_open_check_min_fill_rejects_invalid_minimum_directly():
     """Should check_min_fill itself raise for a zero or negative minimum, or is that only apply_fill's job (A3)?"""
     with pytest.raises(OrderRejected):
