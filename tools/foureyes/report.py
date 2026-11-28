@@ -22,6 +22,12 @@ def report(factory: Factory, res: Result, head: str) -> str:
     out = [f"## Four Eyes gate\n\n{verdict} Tier **{res.tier}**.\n"]
     if res.blocks:
         out += ["### What blocks it\n"] + [f"- {b}" for b in res.blocks] + [""]
+    if res.unattested:
+        out.append(f"**Not written by the factory's tester:** {', '.join(f'`{f}`' for f in res.unattested)}. They sit in "
+                   "the tester's folder without its signature, so they count as the author's tests.\n")
+    if not res.attested and res.files:
+        out.append("*Run without the factory's key: who wrote the tests in the tester's folder is not verified here; "
+                   "CI checks it.*\n")
     if res.owned_changed:
         out.append(f"**Owned files changed:** {', '.join(f'`{f}`' for f in res.owned_changed)}. Their owners approve "
                    "the merge (CODEOWNERS, enforced by branch protection).\n")
@@ -92,7 +98,7 @@ def report(factory: Factory, res: Result, head: str) -> str:
                     for m in res.mutants if (i := m.id) in res.equivalent]
             out.append("\n</details>\n")
 
-    if res.proposal:
+    if res.proposal and res.proposal["after"] > res.proposal["before"]:  # one that catches nothing more is noise
         p = res.proposal
         out.append("### For the owners of the protected tests\n")
         out.append(

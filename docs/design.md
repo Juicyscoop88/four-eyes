@@ -79,7 +79,11 @@ it broke a promise, as a new protected test.
 | Tester | spec, protected tests, signatures and docstrings | implementation, author's tests and chat | a workspace where they do not exist |
 | Reviewer | spec, diff, protected tests, gate numbers | the author's conversation, the rest of the repo | an empty workspace |
 
-A prompt that says "do not look at the code" is a wish. A workspace without the code is a guarantee. That is
+A prompt that says "do not look at the code" is a wish. A workspace without the code is a guarantee. **And
+only the factory's tester counts as the tester:** its files carry a signature (HMAC) made with a key only CI
+holds. A test someone else puts in `tests/blind`, or one changed after signing, counts as the author's: measured,
+never counted. *Found by an independent review:* before, the folder name alone decided, and a commit as "tester
+agent" is a name anyone can type. That is
 also why the tester is **not** a Claude Code subagent: a subagent shares the author's workspace.
 
 **What it sees matters, not who it is.** We expected a different model to matter (different blind spots).
@@ -291,6 +295,11 @@ verdict. A senior stops repeating the same review; a junior gets better faster.
 ## Limits
 
 - 15 planted bugs is a small sample, and the adversary is also Claude.
+- The signing key is the CI's API key in the prototype; production uses a dedicated secret. On a laptop there
+  is no key, so the laptop gate trusts the folder and says so; CI is the check.
+- The pull request's tests run without the factory's secrets in their environment, but in the same CI job as
+  the gate. Code that reads its parent process could still find the key. The production design runs the pull
+  request's code in a job (a sandbox) that holds no secret, and only the gate's own job signs.
 - The tester needs a clear interface; the author writes signatures first.
 - Laptop guards are a convenience, the gate is the rule: hooks warn Claude early, a shell command can get past them, the gate in CI never lets it through.
 - The reviewer misses things. It narrows attention; approval stays human.

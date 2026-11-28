@@ -9,18 +9,55 @@ when the spec changes.
 from __future__ import annotations
 
 import hashlib
+import hmac
+import os
+import re
 import subprocess
+from pathlib import Path
 
 from foureyes import agents
 from foureyes.config import Factory
 from foureyes.diff import changed_files, diff_text, git
 
 NAME = "this_change"
-MARK = "# Four Eyes: written by the gate's tester, who never saw the code, from the spec "
+# The first line of a tester's file: the spec it was written from and a signature only CI can make. Anyone can put
+# tests in tests/blind or commit as "tester agent"; only the factory holds the key, a secret of the repo.
+SIG = "# Four Eyes tester:"
+KEY = "FOUREYES_KEY"
 
 
 def spec_id(task: str) -> str:
     return hashlib.sha256(task.strip().encode()).hexdigest()[:12]
+
+
+def body_of(text: str) -> str:
+    return text.split("\n", 1)[1] if text.startswith(SIG) and "\n" in text else ("" if text.startswith(SIG) else text)
+
+
+def signature(body: str) -> str | None:
+    key = os.environ.get(KEY)
+    return hmac.new(key.encode(), body.encode(), hashlib.sha256).hexdigest()[:32] if key else None
+
+
+def sign(path: Path, sid: str = "-") -> None:
+    body = body_of(path.read_text())
+    path.write_text(f"{SIG} spec {sid} sig {signature(body) or 'none'}\n{body}")
+
+
+def attested(path: Path) -> bool | None:
+    """True: the factory's tester wrote it. False: someone else did (or changed it). None: no key here to tell."""
+    if not os.environ.get(KEY):
+        return None
+    text = path.read_text()
+    first = text.split("\n", 1)[0]
+    m = re.match(rf"{re.escape(SIG)} spec \S+ sig (\S+)$", first)
+    return bool(m) and hmac.compare_digest(m.group(1), signature(body_of(text)) or "")
+
+
+def independent(factory: Factory, root: Path, files: list[str]) -> list[str]:
+    """The tester's files of a change that count as independent: attested, or (with no key) all of them."""
+    return [f for f in files if factory.suite_of(f) == "tester" and (root / f).is_file()
+            and attested(root / f) is not False]
 
 
 def pin(factory: Factory, base: str, task: str | None, requested_by: str, log=print, max_rounds: int = 2) -> list[str]:
@@ -34,10 +71,10 @@ def pin(factory: Factory, base: str, task: str | None, requested_by: str, log=pr
     target = root / rel
     if not task or not any(factory.is_source(f) for f in files):
         return []
-    if any(factory.suite_of(f) == "tester" and f != rel for f in files):
-        return []  # the change brings its own blind tests (the autopilot's)
+    if [f for f in independent(factory, root, files) if f != rel]:
+        return []  # the change brings the factory's own blind tests (the autopilot's)
     sid = spec_id(task)
-    if target.exists() and target.read_text().startswith(MARK + sid):
+    if target.exists() and target.read_text().startswith(f"{SIG} spec {sid} ") and attested(target) is not False:
         log("gate: the blind tests for this spec are already in the pull request")
         return []
 
@@ -65,10 +102,7 @@ def pin(factory: Factory, base: str, task: str | None, requested_by: str, log=pr
 def commit(factory: Factory, sid: str, requested_by: str, message: str) -> None:
     root = factory.root
     target = root / factory.suites["tester"] / f"test_{NAME}.py"
-    text = target.read_text()
-    if text.startswith(MARK):
-        text = text.split("\n", 1)[1] if "\n" in text else ""
-    target.write_text(f"{MARK}{sid}\n{text}")
+    sign(target, sid)
     git(root, "add", str(target.relative_to(root)))
     subprocess.run(
         ["git", "-c", "user.name=tester agent", "-c", "user.email=tester@four-eyes.local", "commit", "-q", "-m",
