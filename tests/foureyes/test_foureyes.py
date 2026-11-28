@@ -688,3 +688,14 @@ def test_a_change_is_judged_by_the_base_branchs_factory_yaml(tmp_path):
     (root / "factory.yaml").write_text((root / "factory.yaml").read_text().replace("mutation_min: 0.5", "mutation_min: 0"))
     assert load(root).tiers[0].mutation_min == 0
     assert load_for_gate(root, "main").tiers[0].mutation_min == 0.5
+
+
+def test_a_base_that_does_not_exist_stops_the_gate(tmp_path):
+    # The gate's reviewer on PR #26: reading the change's own rules on any git error would reopen the hole.
+    import pytest
+
+    from foureyes.config import load_for_gate
+
+    root = small_repo(tmp_path, {"src/calc.py": "x = 1\n"})
+    with pytest.raises(SystemExit, match="does not exist"):
+        load_for_gate(root, "origin/nope")

@@ -181,5 +181,11 @@ def load_for_gate(root: Path, base: str) -> Factory:
     factory.yaml takes effect once it is merged; the first one (setup) has no base version and is read as is."""
     import subprocess
 
-    shown = subprocess.run(["git", "show", f"{base}:factory.yaml"], cwd=root, capture_output=True, text=True)
-    return load(root, shown.stdout) if shown.returncode == 0 else load(root)
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+
+    if git("rev-parse", "--verify", "-q", f"{base}^{{commit}}").returncode != 0:
+        raise SystemExit(f"gate: the base {base} does not exist here, so there are no rules to judge by")
+    if git("cat-file", "-e", f"{base}:factory.yaml").returncode != 0:
+        return load(root)  # the setup change: the base has no factory.yaml yet
+    return load(root, git("show", f"{base}:factory.yaml").stdout)
