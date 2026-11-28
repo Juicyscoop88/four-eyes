@@ -27,7 +27,10 @@ jobs:
   # FourEyes' reviewer only makes the decision cards and checks the task and the invariants.
   review:
     # Not for pull requests from forks: the key and write access never reach code from outside the company.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Nor for the tester's own commit of blind tests: it adds tests only, and the code was reviewed in the run before.
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,7 +92,7 @@ jobs:
         run: $FE check --base "origin/${{ github.base_ref }}" ${{ secrets.ANTHROPIC_API_KEY != '' && '--agents' || '' }} ${{ env.SAME_REPO == 'true' && '--pin-blind' || '' }}
       - name: the tester's commits to the branch
         if: always() && env.SAME_REPO == 'true'
-        # Pushed with the workflow's own token, which starts no new run: the gate above already checked these tests.
+        # The push starts one more run of the gate on the same tests: it finds them in place and gives the same verdict.
         run: git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
       - name: report on the pull request
         if: always()
