@@ -24,6 +24,9 @@ class Failure:
         return self.file, self.test
 
 
+SECRETS = ("ANTHROPIC_API_KEY", "FOUREYES_KEY", "GITHUB_TOKEN", "GH_TOKEN")
+
+
 def import_root(workdir: Path, source: str) -> Path:
     """The folder that makes the source importable. `src/` holds packages; a source that is itself a package
     (`babel/`) is imported from its parent. Found on babel: its folder on the path let its `numbers.py` shadow
@@ -67,7 +70,9 @@ def run_suites(
     if not folders:
         return [], 0
     report = workdir / ".gate-junit.xml"
-    env = {**os.environ, "PYTHONPATH": str(import_root(workdir, factory.source)), "PYTHONDONTWRITEBYTECODE": "1"}
+    # The pull request's code runs here: it gets no secret of the factory (the gate's reviewer asked on PR #23).
+    env = {k: v for k, v in os.environ.items() if k not in SECRETS}
+    env |= {"PYTHONPATH": str(import_root(workdir, factory.source)), "PYTHONDONTWRITEBYTECODE": "1"}
     try:
         subprocess.run(
             [factory.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={report}", *ignore, *folders],

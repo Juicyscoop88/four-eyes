@@ -596,3 +596,18 @@ def test_tests_in_the_testers_folder_count_only_with_the_factorys_signature(tmp_
 
     mine.write_text(mine.read_text().replace("== 4", "!= 5"))  # changed after signing: someone else's again
     assert check(load(root), "main", None, False, log=lambda m: None).unattested == ["tests/blind/test_mine.py"]
+
+
+def test_the_pull_requests_code_runs_without_the_factorys_secrets(tmp_path, monkeypatch):
+    # The gate's reviewer on PR #23: a test in the pull request could read the signing key from its environment.
+    from foureyes.tests import run_suites
+
+    monkeypatch.setenv("FOUREYES_KEY", "ci-only")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    root = small_repo(tmp_path, {
+        "src/calc.py": "x = 1\n",
+        "tests/test_env.py": "import os\n\n\ndef test_no_secret():\n"
+                             "    assert 'FOUREYES_KEY' not in os.environ and 'ANTHROPIC_API_KEY' not in os.environ\n",
+    })
+    failures, total = run_suites(load(root), root)
+    assert total == 1 and not failures

@@ -297,6 +297,9 @@ verdict. A senior stops repeating the same review; a junior gets better faster.
 - 15 planted bugs is a small sample, and the adversary is also Claude.
 - The signing key is the CI's API key in the prototype; production uses a dedicated secret. On a laptop there
   is no key, so the laptop gate trusts the folder and says so; CI is the check.
+- The pull request's tests run without the factory's secrets in their environment, but in the same CI job as
+  the gate. Code that reads its parent process could still find the key. The production design runs the pull
+  request's code in a job (a sandbox) that holds no secret, and only the gate's own job signs.
 - The tester needs a clear interface; the author writes signatures first.
 - Laptop guards are a convenience, the gate is the rule: hooks warn Claude early, a shell command can get past them, the gate in CI never lets it through.
 - The reviewer misses things. It narrows attention; approval stays human.
