@@ -46,6 +46,12 @@ def wrap(factory, workdir: Path, cmd: list[str]) -> list[str]:
     srt = shutil.which("srt")
     if not srt:
         raise SystemExit(f"factory.yaml says sandbox: true, but srt is not installed here: {INSTALL}")
-    path = workdir.parent / f".{workdir.name}-sandbox.json"  # beside the copy, outside what the cage may write
-    path.write_text(json.dumps(settings(workdir, factory.root, factory.python)))
-    return [srt, "--settings", str(path), *cmd]
+    # srt reads its settings once, before the code starts; the caller removes the file afterwards (`done`).
+    with tempfile.NamedTemporaryFile("w", suffix=".json", prefix="gate-sandbox-", delete=False) as f:
+        json.dump(settings(workdir, factory.root, factory.python), f)
+    return [srt, "--settings", f.name, *cmd]
+
+
+def done(cmd: list[str]) -> None:
+    if len(cmd) > 2 and cmd[1] == "--settings":
+        Path(cmd[2]).unlink(missing_ok=True)
