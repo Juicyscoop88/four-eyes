@@ -18,13 +18,20 @@ permissions:
 
 jobs:
   calibrate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # the sandbox is tested on 24.04; 26.04 refuses its nested user namespace
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
+      - name: the sandbox, when factory.yaml asks for it
+        run: |
+          grep -q '^sandbox: true' factory.yaml || exit 0
+          sudo apt-get install -y -qq bubblewrap socat ripgrep
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0   # Ubuntu 24.04 limits user namespaces
+          f=/proc/sys/kernel/apparmor_restrict_unprivileged_unconfined; [ ! -e $f ] || sudo sysctl -w kernel.apparmor_restrict_unprivileged_unconfined=0
+          npm install -g @anthropic-ai/sandbox-runtime@0.0.83
       - run: curl -fsSL https://claude.ai/install.sh | bash && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: tasks
         id: tasks

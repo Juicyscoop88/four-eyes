@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from foureyes import sandbox
 from foureyes.config import Factory
 from foureyes.diff import git
 
@@ -73,15 +74,18 @@ def run_suites(
     # The pull request's code runs here: it gets no secret of the factory (the gate's reviewer asked on PR #23).
     env = {k: v for k, v in os.environ.items() if k not in SECRETS}
     env |= {"PYTHONPATH": str(import_root(workdir, factory.source)), "PYTHONDONTWRITEBYTECODE": "1"}
+    cmd = sandbox.wrap(factory, workdir, [factory.python, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                                         f"--junitxml={report}", *ignore, *folders])
     try:
-        subprocess.run(
-            [factory.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={report}", *ignore, *folders],
-            cwd=workdir, env=env, capture_output=True, text=True, timeout=timeout,
-        )
+        out = subprocess.run(cmd, cwd=workdir, env=env, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return [Failure("timeout", "all", f"tests did not finish in {timeout} s")], 0
+    finally:
+        sandbox.done(cmd)
     if not report.exists():
-        return [Failure("collection", "all", f"pytest wrote no report: is pytest installed for {factory.python}?")], 0
+        # Say what went wrong, not a guess: the sandbox not starting looked the same as pytest missing.
+        said = " ".join((out.stderr or out.stdout).strip().splitlines()[-3:])[-400:]
+        return [Failure("collection", "all", f"pytest wrote no report ({factory.python}): {said or 'no output'}")], 0
     failures, total = [], 0
     for case in ET.parse(report).getroot().iter("testcase"):
         total += 1
