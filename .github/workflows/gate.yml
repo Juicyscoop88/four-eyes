@@ -82,7 +82,7 @@ jobs:
       - name: the project's own setup
         if: inputs.setup != ''
         run: ${{ inputs.setup }}
-      - name: the sandbox (factory.yaml says sandbox: true)
+      - name: the sandbox, when factory.yaml asks for it
         run: |
           grep -q '^sandbox: true' factory.yaml || exit 0
           sudo apt-get install -y -qq bubblewrap socat ripgrep

@@ -25,7 +25,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
-      - name: the sandbox (factory.yaml says sandbox: true)
+      - name: the sandbox, when factory.yaml asks for it
         run: |
           grep -q '^sandbox: true' factory.yaml || exit 0
           sudo apt-get install -y -qq bubblewrap socat ripgrep
