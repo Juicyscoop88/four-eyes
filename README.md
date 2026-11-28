@@ -62,5 +62,8 @@ uv run foureyes eval amend-quantity duplicate-fills average-price   # plant bugs
 - Mutation scores saturate; planted bugs, not mutation, tell a good tester from a weak one.
 - The reviewer misses things. It narrows a person's attention; approval stays human.
 - Not built: OIDC, the paved road for non-engineers, a hosted MCP across repos.
+- **This repo had one person.** The gate asks for an approver who is not the author, and nobody else was here, so
+  its pull requests show the gate red ("owner approval required") and were merged by their author. That is the
+  gate working; a team turns on branch protection and the second person exists.
 
 Data is synthetic. Built mainly by directing Claude Code.

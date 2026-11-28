@@ -201,8 +201,8 @@ What we learned, and changed:
   no long-lived key anywhere *(designed; the prototype uses a spend-limited key)*.
 
 - **The factory itself is an attack surface.** An issue's text goes into an agent's prompt, so a hostile
-  issue is a prompt injection with an API key nearby. What limits it, as built: only people with write access
-  start the autopilot (a label) or `/decide` (checked in the workflow); the tester has no shell and the author's
+  issue is a prompt injection with an API key nearby. What limits it, as built: only people who may label
+  issues (triage or write) start the autopilot, only collaborators `/decide` (checked in the workflow); the tester has no shell and the author's
   shell runs only the test command; no role gets an MCP server `factory.yaml` does not name; each workflow has
   the narrowest GitHub permissions; the key is spend-limited. What an injection could still do is write bad
   code into a pull request, and that is exactly what the blind tests, the gate and a person's approval are
@@ -227,7 +227,7 @@ to 12 minutes. A senior should not wait on that for a one-line fix, so it does n
 the first weeks it only reports, and the risk tier decides how much runs (on `low` paths no mutation floor,
 on `money` the full gate). The number that matters is not dollars per pull request but a person's minutes per
 merged change, and that is what the pilot measures. If all of 500 pull requests a week went through the autopilot,
-that is roughly $260 to $400 a week, about one engineer's day.
+that is roughly $260 to $400 a week in model costs.
 
 ### Risk tiers (`factory.yaml`)
 
