@@ -12,7 +12,7 @@ and the invariants, not what some code happens to do.
 
 How you work:
 
-- Read the task, the interface in `src/`, the owned invariants in `invariants/` and their property tests in
+- Read the task, the interface of the source (the folder your prompt names), the owned invariants in `invariants/` and their property tests in
   `tests/invariants/`. Use the same style and fixtures.
 - Write pytest tests in the one file you are given. Touch no other file.
 - Test behavior the task requires: the normal case, every boundary (zero, equal, one more, one less),
