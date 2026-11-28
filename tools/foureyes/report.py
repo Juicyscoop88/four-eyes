@@ -22,6 +22,9 @@ def report(factory: Factory, res: Result, head: str) -> str:
     out = [f"## Four Eyes gate\n\n{verdict} Tier **{res.tier}**.\n"]
     if res.blocks:
         out += ["### What blocks it\n"] + [f"- {b}" for b in res.blocks] + [""]
+    if res.owned_changed:
+        out.append(f"**Owned files changed:** {', '.join(f'`{f}`' for f in res.owned_changed)}. Their owners approve "
+                   "the merge (CODEOWNERS, enforced by branch protection).\n")
 
     if res.review and res.review.map:
         out.append("### Decide only these\n")
