@@ -88,8 +88,8 @@ def matches(path: str, pattern: str) -> bool:
     return fnmatch(path, pattern)
 
 
-def load(root: Path) -> Factory:
-    raw = yaml.safe_load((root / "factory.yaml").read_text())
+def load(root: Path, text: str | None = None) -> Factory:
+    raw = yaml.safe_load(text if text is not None else (root / "factory.yaml").read_text())
     tiers = [
         Tier(name, t["paths"], float(t.get("mutation_min", 0)), t.get("approver"))
         for name, t in raw["tiers"].items()
@@ -173,3 +173,19 @@ def agents(raw: dict) -> dict:
         if unknown:
             raise ValueError(f"factory.yaml: agents.{role} names MCP servers not defined under mcp: {unknown}")
     return {"models": models, "mcp": mcp, "servers": servers}
+
+
+def load_for_gate(root: Path, base: str) -> Factory:
+    """The rules a change is judged by: factory.yaml as it is on the base branch, never as the change has it.
+    Found by an independent review: a pull request could set its own tier's floor to 0 and pass. A change to
+    factory.yaml takes effect once it is merged; the first one (setup) has no base version and is read as is."""
+    import subprocess
+
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+
+    if git("rev-parse", "--verify", "-q", f"{base}^{{commit}}").returncode != 0:
+        raise SystemExit(f"gate: the base {base} does not exist here, so there are no rules to judge by")
+    if git("cat-file", "-e", f"{base}:factory.yaml").returncode != 0:
+        return load(root)  # the setup change: the base has no factory.yaml yet
+    return load(root, git("show", f"{base}:factory.yaml").stdout)

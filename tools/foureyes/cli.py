@@ -7,7 +7,7 @@ from pathlib import Path
 
 from foureyes import hooks
 from foureyes.check import check
-from foureyes.config import load
+from foureyes.config import load, load_for_gate
 from foureyes.report import report
 from foureyes.diff import git
 
@@ -73,7 +73,7 @@ def log(message: str) -> None:
 
 
 def cmd_check(args) -> int:
-    factory = load(repo_root())
+    factory = load_for_gate(repo_root(), args.base)
     task = read_task(args.task)
     if args.pin_blind and args.agents:
         from foureyes.blind import pin

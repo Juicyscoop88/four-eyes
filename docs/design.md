@@ -71,6 +71,11 @@ line running there, `why` goes back to the commit, its role, the person who aske
 the tests that fail when the line breaks and the approvals. A bug that escapes comes back as an issue and, when
 it broke a promise, as a new protected test.
 
+**A change never sets the rules it is judged by.** The gate reads `factory.yaml` (tiers, floors, sandbox,
+security) from the base branch, and in the factory's own repo it runs the gate's code from the base branch too:
+a change to the gate is judged by the gate before it. *Found by an independent review:* before, a pull request
+could lower its own floor to 0 and pass.
+
 ### The protocol: isolation is physical
 
 | Role | Sees | Never sees | Enforced by |
