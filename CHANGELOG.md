@@ -97,3 +97,8 @@ comment the cards. An agent's JSON with a sentence around it is read instead of 
 A decision is a spec update: the gate asks a person to answer each question in one sentence in the pull request
 description (in Claude Code: just say it); the gate runs again and the tester checks it. `/decide` stays for
 the autopilot's own pull requests. The CLAUDE.md section from setup says the same. Pins to `@v0.3.16`.
+
+## From v0.3.16 to v0.3.17
+
+The gate's tester is told where the source is (`source` in `factory.yaml`, not always `src/`), and when it writes no
+tests the gate blocks with its own words instead of only "0 of 28". Pins to `@v0.3.17`.
