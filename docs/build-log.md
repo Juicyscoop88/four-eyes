@@ -113,3 +113,13 @@ Python, a hosted dashboard, invariants as a separate concept.
 - Found on Petra's pull request and fixed in the factory: the gate's tester was told the code is in `src/` and in
   CI wrote nothing (v0.3.17); the blind tests the gate writes were invisible to the person judging them (v0.3.18).
   The rest was the spec: "dates, not instants" and four examples with exact numbers, each checked locally.
+
+**2026-11-28 18:40 to 19:00: the same branch, the same verdict (delegated, decided by me)**
+- Found on Petra's pull request: the gate wrote new blind tests on every run, so the same code was blocked, then
+  passed. Now the gate's tester writes them once per spec, closes its own gaps, and commits them as the tester
+  (v0.3.19). Tried from the branch on that pull request before the release: 28 of 28 faults caught, and a second
+  run found the tests in place and gave the same verdict.
+- Decided by me: owned files are reported, not blocked by the gate. The block never cleared, not even after the
+  owner approved; CODEOWNERS with branch protection enforces the approval, and setup offers it.
+- Went wrong, only for real: the tester's commit starts one more run, and Anthropic's code review refuses a run
+  started by a bot. It now skips the tester's commit.
