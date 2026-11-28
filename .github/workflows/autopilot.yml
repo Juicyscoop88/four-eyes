@@ -36,6 +36,12 @@ jobs:
       - name: the project's own setup
         if: inputs.setup != ''
         run: ${{ inputs.setup }}
+      - name: the sandbox (factory.yaml says sandbox: true)
+        run: |
+          grep -q '^sandbox: true' factory.yaml || exit 0
+          sudo apt-get install -y -qq bubblewrap socat ripgrep
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0   # Ubuntu 24.04 limits user namespaces
+          npm install -g @anthropic-ai/sandbox-runtime@0.0.83
       - run: curl -fsSL https://claude.ai/install.sh | bash && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: autopilot
         id: pilot

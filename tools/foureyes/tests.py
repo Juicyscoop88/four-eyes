@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from foureyes import sandbox
 from foureyes.config import Factory
 from foureyes.diff import git
 
@@ -75,7 +76,8 @@ def run_suites(
     env |= {"PYTHONPATH": str(import_root(workdir, factory.source)), "PYTHONDONTWRITEBYTECODE": "1"}
     try:
         subprocess.run(
-            [factory.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={report}", *ignore, *folders],
+            sandbox.wrap(factory, workdir, [factory.python, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                                            f"--junitxml={report}", *ignore, *folders]),
             cwd=workdir, env=env, capture_output=True, text=True, timeout=timeout,
         )
     except subprocess.TimeoutExpired:
