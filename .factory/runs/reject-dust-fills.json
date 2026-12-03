@@ -1,0 +1,176 @@
+{
+  "issue": "reject-dust-fills",
+  "requested_by": "Juicyscoop88",
+  "passed": true,
+  "score": 1.0,
+  "mutants": 8,
+  "equivalent": {},
+  "base": "37c407cf2c6ceb122483a81cf8afe84457643dc0",
+  "caught": {
+    "author": 4,
+    "tester": 8,
+    "protected": 1
+  },
+  "proposal": {
+    "file": ".factory/proposals/reject-dust-fills/tests/invariants/test_orders.py",
+    "target": "tests/invariants/test_orders.py",
+    "before": 1,
+    "after": 1,
+    "n": 8
+  },
+  "cost_usd": 0.698,
+  "minutes": 4.4,
+  "steps": [
+    {
+      "step": "plan",
+      "role": "author",
+      "cost_usd": 0.0893983,
+      "seconds": 38.2
+    },
+    {
+      "step": "blind tests",
+      "role": "tester",
+      "cost_usd": 0.16976739999999998,
+      "seconds": 45.4,
+      "files": [
+        "tests/blind/test_reject_dust_fills.py"
+      ]
+    },
+    {
+      "step": "implementation",
+      "role": "author",
+      "cost_usd": 0.0730698,
+      "seconds": 59.7
+    },
+    {
+      "step": "round 1: score 88%, 1 faults survived",
+      "score": 0.875,
+      "survivors": 1
+    },
+    {
+      "step": "reviewer turns 1 survivors into 1 behaviors to test",
+      "role": "reviewer",
+      "cost_usd": 0.025037999999999998,
+      "seconds": 4.5,
+      "equivalent": []
+    },
+    {
+      "step": "tester adds tests, blind again",
+      "role": "tester",
+      "cost_usd": 0.0760758,
+      "seconds": 17.0,
+      "files": [
+        "tests/blind/test_reject_dust_fills.py"
+      ]
+    },
+    {
+      "step": "round 2: score 100%, 0 faults survived",
+      "score": 1.0,
+      "survivors": 0
+    },
+    {
+      "step": "tester proposes an extension of the owned invariant tests",
+      "role": "tester",
+      "cost_usd": 0.232087,
+      "seconds": 65.5
+    },
+    {
+      "step": "gate with the reviewer: passed",
+      "role": "reviewer",
+      "cost_usd": 0.0329405,
+      "seconds": 8.4
+    }
+  ],
+  "cards": [
+    {
+      "where": "src/orders/engine.py:35",
+      "why": "A3 says a zero or negative minimum is invalid, but the check lives in check_min_fill, which also runs on the happy path only when a minimum is set. A tester test (test_open_check_min_fill_rejects_invalid_minimum_directly) asks whether check_min_fill itself should raise. A test cannot settle which layer owns validation, and the invalid minimum is only caught at fill time, not at order creation.",
+      "question": "Where should an invalid (zero or negative) minimum be rejected?",
+      "options": [
+        "keep: check_min_fill raises on every fill call, so a bad order can never be filled but can still be created",
+        "construct: also validate in Order.__post_init__ so a bad order cannot be created",
+        "apply_fill: move the check into apply_fill only and make check_min_fill assume a valid minimum"
+      ],
+      "id": "1"
+    },
+    {
+      "where": "src/orders/engine.py:20",
+      "why": "check_min_fill runs after the price checks and relies on earlier checks for non-positive qty and overfill. The gate shows protected tests caught only 1 of 8 injected faults, so the ordering and the interplay with ORD-1 to ORD-4 rest mostly on author and tester tests. A qty bigger than remaining that equals neither the minimum nor the remaining depends entirely on the earlier overfill check.",
+      "question": "Is it acceptable that the min-fill check depends on earlier checks for overfill and non-positive qty, with the protected tests barely covering the new lines?",
+      "options": [
+        "keep: ordering as is, rely on the tester tests",
+        "protect: promote the blind tests for A6/A7 into the protected suite",
+        "guard: make check_min_fill self-contained by rejecting qty <= 0 or qty > remaining itself"
+      ],
+      "id": "2"
+    },
+    {
+      "where": "src/orders/engine.py:36",
+      "why": "A5 compares qty to remaining_qty with Decimal equality, so the last piece is accepted however small. A minimum above the order quantity (A4) then forces a single full fill. These are business choices a trader may not expect, since a venue can then send dust as the final piece without a fee limit.",
+      "question": "Should the final piece below the minimum always be accepted?",
+      "options": [
+        "keep: always accept qty == remaining, however small",
+        "floor: also require a small absolute floor for the last piece",
+        "reject: do not allow a minimum above the order quantity (A4)"
+      ],
+      "id": "3"
+    },
+    {
+      "id": "A1",
+      "question": "A fill exactly equal to the minimum fill size is accepted; only a fill strictly smaller is rejected.",
+      "options": [
+        "keep"
+      ]
+    },
+    {
+      "id": "A2",
+      "question": "A minimum fill size of `None` (the default) means no minimum: behavior is unchanged for every existing order.",
+      "options": [
+        "keep"
+      ]
+    },
+    {
+      "id": "A3",
+      "question": "A minimum fill size that is zero or negative is invalid: `apply_fill` rejects with `OrderRejected`, since a limit that can never bind is most likely a mistake.",
+      "options": [
+        "keep"
+      ]
+    },
+    {
+      "id": "A4",
+      "question": "A minimum larger than the order quantity is allowed. Then only a fill of exactly the remaining quantity can pass, so the order can only be filled in one go.",
+      "options": [
+        "keep"
+      ]
+    },
+    {
+      "id": "A5",
+      "question": "\"Exactly what remains\" means `qty == order.remaining_qty` at the time of the fill, so the final piece of an order is always accepted, however small.",
+      "options": [
+        "keep"
+      ]
+    },
+    {
+      "id": "A6",
+      "question": "A dust fill is rejected with `OrderRejected` and a readable reason; the order is left untouched (no fill added, status unchanged).",
+      "options": [
+        "keep"
+      ]
+    },
+    {
+      "id": "A7",
+      "question": "The existing checks keep their meaning: a terminal order, a non-positive quantity, an overfill and a limit price breach are still rejected for their own reasons. The minimum fill check only decides among otherwise valid fills.",
+      "options": [
+        "keep"
+      ]
+    },
+    {
+      "id": "A8",
+      "question": "The minimum is set when the order is created and is not changed afterwards; there is no setter or amend operation.",
+      "options": [
+        "keep"
+      ]
+    }
+  ],
+  "findings": []
+}
